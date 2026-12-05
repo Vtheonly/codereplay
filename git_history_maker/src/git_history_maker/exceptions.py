@@ -143,3 +143,35 @@ class StageFailureError(PipelineError):
     """Raised when a pipeline stage raises and ``fail_fast`` is enabled."""
 
     code = "stage_failure"
+
+
+# --- External-AI workflow errors -------------------------------------------
+
+
+class PlanIOError(GitHistoryMakerError):
+    """Raised when the commits.json / comments.json / symbols.json export
+    or import layer encounters invalid input (malformed JSON, unknown
+    schema, plan-id mismatch, stale content)."""
+
+    code = "plan_io_error"
+
+
+class CommentError(GitHistoryMakerError):
+    """Raised when comment extraction or replacement fails validation
+    (stale content hash, protected comment, code-integrity violation)."""
+
+    code = "comment_error"
+
+
+class SymbolError(GitHistoryMakerError):
+    """Raised when a symbol rename fails validation (collision, keyword,
+    invalid identifier, syntax check failure)."""
+
+    code = "symbol_error"
+
+
+class SessionError(GitHistoryMakerError):
+    """Raised when the workflow session (plan, messages, approvals,
+    progress) is missing, stale, or inconsistent."""
+
+    code = "session_error"
