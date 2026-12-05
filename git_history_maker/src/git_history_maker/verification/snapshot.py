@@ -375,7 +375,10 @@ def git_tree_hash(root: str | os.PathLike[str]) -> str:
 
     Builds a throwaway git index from the directory (no repository at
     ``root`` is required and none is modified), then returns the tree
-    hash — the same identity ``git diff`` uses. Empty trees hash to the
+    hash — the same identity ``git diff`` uses. Ignored files are
+    force-added so trees are compared on their full on-disk content
+    (reconstruction targets may contain a ``.gitignore`` that ignores
+    files the original repository tracks). Empty trees hash to the
     well-known empty-tree value. Returns "" when git is unavailable.
     """
 
@@ -395,9 +398,8 @@ def git_tree_hash(root: str | os.PathLike[str]) -> str:
             env["GIT_DIR"] = tmp
             env["GIT_WORK_TREE"] = str(root_path)
             env["GIT_INDEX_FILE"] = os.path.join(tmp, "index")
-            # Exclude .git from the temporary index.
             proc = subprocess.run(
-                ["git", "add", "-A", "--", "."],
+                ["git", "add", "-A", "-f", "--", "."],
                 cwd=root_path,
                 env=env,
                 check=False,

@@ -23,6 +23,7 @@ git-history-maker --source /path/to/Ecobuilding-ai-iot \
 | --- | --- |
 | Reconstruction points requested | 86 |
 | Reconstruction points created | **86 (exact)** |
+| Real git commits recorded | **86 / 86** (no silent no-ops) |
 | Files processed | 75 / 75 |
 | Binary files preserved | 15 (PDF, DOCX, XLSX, PNG, joblib models, SQLite db) |
 | Additions across the history | 41,137 lines |
@@ -30,15 +31,24 @@ git-history-maker --source /path/to/Ecobuilding-ai-iot \
 | Failed operations | 0 |
 | Per-commit state verifications | 86 / 86 passed |
 | Final byte-exact verification (Mode A) | **PASSED** |
-| Git tree hash (source) | `20ee510c59e7559924b70af438d5bbfd0c09e5b9` |
-| Git tree hash (reconstruction) | `20ee510c59e7559924b70af438d5bbfd0c09e5b9` |
+| Original commit tree hash (`revision-86^{tree}`) | `a7f6866b8760c491306734a88ec4c0a89fc3851c` |
+| Reconstruction `HEAD^{tree}` hash | `a7f6866b8760c491306734a88ec4c0a89fc3851c` |
 | Extracted comments | 48 (25 protected) |
 | Extracted symbols | 454 (230 functions, 27 classes, 122 variables, 75 files) |
 | Wall-clock time | ~10 s |
 
-The reconstruction's git tree hash is **identical** to the source's —
-the strongest form of final-state equivalence (the same content
-addressing `git diff` would compare).
+The reconstruction's `HEAD^{tree}` hash is **identical to the original
+`revision-86` commit's tree hash** — verified with git's own content
+addressing, the strongest form of final-state equivalence: the
+reconstructed repository tracks exactly the same content as the original
+repository.
+
+The source tree's own `ecobuilding-pc/.gitignore` ignores files the
+original repository nevertheless tracks (`cloud.db`, `*.joblib` models,
+`fog/data/`, evidence dirs). The reconstruction force-stages them
+(`git add -A -f`) so those files are tracked exactly as in the original —
+without this, their planned commits silently become no-ops and the
+tracked tree diverges (a regression test covers this).
 
 Plan composition: 71 build commits + 7 transformation pairs (rename
 round-trips, scaffold add/remove, constant centralisation, code
