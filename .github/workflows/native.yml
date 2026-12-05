@@ -1,0 +1,25 @@
+name: Native and legacy regression suites
+on:
+  push:
+    branches: [native-code-history]
+  pull_request:
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest native/tests -q
+      - run: python -m pytest
+        working-directory: git_history_maker
+        env:
+          PYTHONPATH: src
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build && npm test

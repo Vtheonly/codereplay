@@ -82,3 +82,13 @@ def test_zip_duplicate_and_no_overwrite(tmp_path):
     (tmp_path / "out").mkdir()
     with pytest.raises(ReplayError, match="must not exist"):
         extract_zip(z, tmp_path / "out")
+
+
+def test_composed_link_escape_is_rejected(tmp_path):
+    root = tmp_path / "source"
+    root.mkdir()
+    (root / "base").symlink_to(".", target_is_directory=True)
+    (root / "escape").symlink_to("base/../outside")
+    store = Store(tmp_path / "store")
+    with pytest.raises(ReplayError, match="chain escapes"):
+        store.scan(root)

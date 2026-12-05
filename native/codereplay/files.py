@@ -25,16 +25,17 @@ def relative_path(value: str) -> str:
     return value
 
 
-def safe_path(root: Path, value: str) -> Path:
+def safe_path(root: Path, value: str, *, allow_leaf_link: bool = False) -> Path:
     relative_path(value)
     path = root / value
     # Refuse traversing links even when they point inside the workspace.
     for part in (path, *path.parents):
         if part == root:
             break
-        if part.is_symlink():
+        if part.is_symlink() and not (allow_leaf_link and part == path):
             raise ReplayError(f"Refusing link traversal: {value}")
-    if not path.resolve().is_relative_to(root.resolve()):
+    resolved = path.parent.resolve() / path.name if allow_leaf_link else path.resolve()
+    if not resolved.is_relative_to(root.resolve()):
         raise ReplayError(f"Path escapes workspace: {value}")
     return path
 
@@ -53,6 +54,19 @@ def safe_link(path: str, target: str) -> None:
             if part.casefold() == ".git":
                 raise ReplayError(f"Symbolic link targets Git administration: {path}")
             parts.append(part)
+
+
+def verify_links(root: Path) -> None:
+    for base, dirs, files in os.walk(root, followlinks=False):
+        for name in [*dirs, *files]:
+            link = Path(base) / name
+            if link.is_symlink():
+                try:
+                    resolved = link.resolve()
+                except (OSError, RuntimeError) as exc:
+                    raise ReplayError("Cyclic or invalid symbolic link") from exc
+                if not resolved.is_relative_to(root.resolve()):
+                    raise ReplayError(f"Symbolic link chain escapes workspace: {link.relative_to(root)}")
 
 
 def atomic_write(path: Path, data: bytes, mode: int = 0o644) -> None:
@@ -119,6 +133,7 @@ def extract_zip(archive: Path, destination: Path, *, max_bytes: int = 1_000_000_
                     path.symlink_to(target)
                 else:
                     atomic_write(path, data, 0o755 if mode & 0o111 else 0o644)
+        verify_links(staging)
         publish_directory(staging, destination)
     return {"archive_sha256": blob_hash(archive.read_bytes()), "entries": len(infos)}
 
@@ -152,7 +167,8 @@ def language(path: str, data: bytes = b"") -> str:
 
 def encoding(data: bytes, lang: str) -> str | None:
     try:
-        enc = tokenize.detect_encoding(io.BytesIO(data).readline)[0] if lang == "python" else "utf-8-sig"
+        enc = (tokenize.detect_encoding(io.BytesIO(data).readline)[0] if lang == "python"
+               else "utf-8-sig" if data.startswith(b"\xef\xbb\xbf") else "utf-8")
         data.decode(enc)
         return enc if b"\x00" not in data else None
     except (SyntaxError, UnicodeError):
@@ -161,6 +177,8 @@ def encoding(data: bytes, lang: str) -> str | None:
 
 def role(path: str, lang: str) -> str:
     p = PurePosixPath(path)
+    if p.name in {"requirements.txt", ".gitignore", ".dockerignore", "libraries.txt", "acl", "mosquitto.conf"}:
+        return "config"
     if any(x in {"tests", "test", "__tests__"} for x in p.parts) or p.name.startswith("test_"):
         return "test"
     if lang in {"json", "jsonc", "yaml", "toml", "dockerfile", "make", "cmake"}:
@@ -219,6 +237,7 @@ class Store:
         root = root.resolve()
         if not root.is_dir() or self.root.is_relative_to(root):
             raise ReplayError("Source must be a directory outside the content store")
+        verify_links(root)
         entries, exclusions, findings = [], [], []
         seen: set[str] = set()
         for base, dirs, files in os.walk(root, followlinks=False):
@@ -289,4 +308,5 @@ class Store:
                     atomic_write(path, data, 0o755 if entry.mode == "100755" else 0o644)
                 else:
                     raise ReplayError("Unsupported file mode")
+            verify_links(staging)
             publish_directory(staging, destination)

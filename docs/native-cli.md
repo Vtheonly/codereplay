@@ -1,0 +1,77 @@
+# Native Python workflow
+
+The replacement backend is `native/codereplay`. It does not call either legacy
+engine. Install with `python3 -m pip install -e '.[dev]'`; use Python 3.11 or later.
+Keep the content store and outputs outside the imported source directory.
+
+```sh
+codereplay-native --store ../work/store import-zip project.zip ../work/imported
+codereplay-native --store ../work/store scan ../work/imported --out ../work/source.json
+# Use the tree_hash printed by scan in the commands below.
+codereplay-native --store ../work/store graph SOURCE_HASH --out ../work/graph.json
+codereplay-native --store ../work/store transform SOURCE_HASH reviewed.json ../work/target --report ../work/transforms.json
+codereplay-native --store ../work/store plan TARGET_HASH --source SOURCE_HASH --start 2026-11-01T09:00:00+00:00 --end 2026-12-01T18:00:00+00:00 --seed 12 --out ../work/plan.json
+codereplay-native --store ../work/store messages-export ../work/plan.json --out ../work/messages-request.json
+codereplay-native --store ../work/store messages-import ../work/plan.json ../work/messages-response.json --out ../work/approved.json
+codereplay-native --store ../work/store reconstruct ../work/approved.json ../work/reconstructed --report ../work/proof.json
+codereplay-native --store ../work/store validate TARGET_HASH --out ../work/syntax.json
+```
+
+The transform request contains `source` (the exact source tree hash), and optional
+`comments` (`prefix`, `mode`), `renames` (`path`, `line`, character `column`,
+`new_name`), `paths` (`old`, `new`), `exclude` (`path`, `reason`), and reviewed
+`edits` (`path`, exact unique `old`, `new`, `reason`). Transformations run on a
+temporary copy and publish only after syntax regression checks pass. The source
+snapshot stays intact. `ordinary` removes ordinary comments; `redundant` removes
+separator comments and generic headings. Required notices/directives and Python
+docstrings are retained. Unknown syntax is preserved with a skipped report.
+
+Sensitive filename or known token findings block commit planning. Exclusions must
+be explicit and appear in the transformation report. Excluding a file changes the
+target hash; equality is to that transformed target, never to the original.
+
+Plans use complete, syntax-checked Python declaration prefixes (up to three stages)
+and atomic files for other languages/assets. `--atomic-group directory` keeps a
+vendor tree or related evidence together. Dependency cycles stay in one commit.
+Intermediate syntax does not imply intermediate runtime completeness.
+
+JSON responses can change only commit messages. The fingerprint and all IDs must
+match exactly; unknown fields, stale requests, duplicate/missing IDs and multiline
+messages are rejected. French, Darija, mixed and English requests are supported.
+The native fallback is deterministic French. Review messages before reconstruction.
+
+Reconstruction uses raw Git blobs and `commit-tree`: no hooks, content filters,
+remote traffic or force pushes. Every commit states that it is reconstructed.
+The default identity is `CodeReplay Reconstruction <reconstruction@codereplay.invalid>`.
+`--identity profile.json` accepts an explicitly authorized demonstration name and
+email. It does not migrate existing identities. Source attribution belongs in
+provenance and original documents. `.git/codereplay-provenance.json` records the
+plan, source, target and commit map without altering the target tree.
+
+`--resume` requires a matching checkpoint, HEAD and committed tree. A crash in the
+narrow window between updating HEAD and writing the checkpoint is rejected for
+manual recovery. Do not resume a directory containing user edits. Runtime checks
+must run separately on a disposable copy; syntax validation is clearly reported.
+
+## Capability boundaries
+
+| Family | Parsing and comment handling | Symbol/reference analysis | Renaming | Construction/validation |
+|---|---|---|---|---|
+| Python | AST, tokenize, Tree-sitter | Syntax inventory; imports; Jedi for selected refactor | Reviewed function-local variables; conservative capture/dynamic checks | Complete top-level declaration prefixes, compile checks |
+| C/C++/Arduino | Tree-sitter; invalid/preprocessed syntax preserved | Syntax inventory, local includes | Not implemented; clangd adapter pending | Atomic files, parser diagnostics; target GNU host compilation separately |
+| Java | Tree-sitter | Syntax inventory | Not implemented; JDT adapter pending | Atomic files, parser checks; javac integration pending |
+| JS/TS/JSX/TSX | Tree-sitter | Syntax inventory | Not implemented; compiler service adapter pending | Atomic files, parser checks; compiler integration pending |
+| Bash/sh | Tree-sitter, shebang/heredoc protection | Syntax inventory and candidate literal paths | Not implemented | Atomic scripts; shell parser tests |
+| JSON/JSONC/YAML/TOML | Grammar parsers, safe structured validators where applicable | Keys preserved; literal path candidates | Reviewed resource file moves only | Atomic documents; strict JSON validation |
+| Docker/Make/CMake | Tree-sitter, protected functional directives | Literal path candidates | Resource literals only; module/directory moves blocked | Atomic files; real Docker build pending |
+| Binary/links/executables | Raw bytes and safe-link checks | Atomic resources | No identifier transforms | Raw blob, Git mode and on-disk hash verification |
+
+Syntax identifiers are not a complete semantic symbol table. Unresolved references
+remain marked unresolved. Python string paths are candidates, not proven runtime
+dependencies. Path moves refuse unresolved textual mentions, Python module moves,
+directory moves, convention-critical filenames and case collisions. Dynamic/binary
+references require manual review. Full IDE-grade polyglot renaming, v2.1 import,
+legacy UI/MCP migration, advanced sessions/identity migration and the GUI remain open.
+
+Tests: `python3 -m pytest native/tests -q`; `npm run build && npm test`;
+`cd git_history_maker && PYTHONPATH=src python3 -m pytest`.

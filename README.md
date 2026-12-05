@@ -1,3 +1,11 @@
+# Native rewrite (development branch)
+
+The canonical Python CLI now provides safe ZIP import, lossless snapshots, a shared
+syntax/dependency graph, reviewed transformations, message exchange, and isolated
+Git reconstruction with final tree verification. See [native CLI documentation](docs/native-cli.md)
+for commands and the explicit support matrix. The legacy engines below remain
+regression references while migration continues; full feature parity is not claimed.
+
 # CodeReplay
 
 Deterministic, Git-native replay engine for AI-generated codebases.

@@ -1,3 +1,10 @@
+# Current implementation update — 2026-12-05
+
+The latest request supersedes the original TypeScript language choice below.
+The replacement backend is Python in `native/codereplay`; see
+[the current workflow and capability matrix](docs/native-cli.md). The earlier
+architecture remains as migration history. Full legacy parity is still open.
+
 # Native CodeReplay + Git History Maker
 
 ## Objective
