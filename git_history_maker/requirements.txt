@@ -1,0 +1,9 @@
+"""Project dependencies for git_history_maker.
+
+The runtime intentionally depends only on the standard library so the tool
+can run in minimal environments. Development / testing dependencies are
+listed under [project.optional-dependencies] in pyproject.toml.
+"""
+
+# No runtime third-party dependencies are required.
+# Listed here for forward compatibility and tooling conventions.
