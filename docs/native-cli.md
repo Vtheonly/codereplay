@@ -20,7 +20,7 @@ codereplay-native --store ../work/store export ../work/approved.json ../work/rec
 
 The transform request contains `source` (the exact source tree hash), and optional
 `comments` (`prefix`, `mode`), `renames` (`path`, `line`, character `column`,
-`new_name`), `paths` (`old`, `new`), `exclude` (`path`, `reason`), and reviewed
+`new_name`), `paths` (`old`, `new`), `exclude` (`path`, `reason`), `remove` (`path`, `reason`) for actual file/directory cleanup, and reviewed
 `edits` (`path`, exact unique `old`, `new`, `reason`). Transformations run on a
 temporary copy and publish only after syntax regression checks pass. The source
 snapshot stays intact. `ordinary` removes ordinary comments; `redundant` removes
@@ -49,9 +49,20 @@ email. It does not migrate existing identities. Source attribution belongs in
 provenance and original documents. `.git/codereplay-provenance.json` records the
 plan, source, target and commit map without altering the target tree.
 
-`--resume` requires a matching checkpoint, HEAD and committed tree. A crash in the
-narrow window between updating HEAD and writing the checkpoint is rejected for
-manual recovery. Do not resume a directory containing user edits. Runtime checks
+Plans now use explicit create/modify/delete/rename operations with content/mode
+preconditions. `plan --transformations transforms.json` first reconstructs the
+credential-filtered imported snapshot, then replays the actual reviewed removals,
+comment cleanup, semantic renames, path moves and edits. No synthetic defects or
+filler changes are generated. Transformation snapshots and operations must agree.
+
+`import-v21 manifest.json repository --start ... --end ... --out plan.json`
+translates snapshot-based v2.1 full/partial manifests into this canonical executor,
+preserving explanations and original author attribution. Patch-only changes are
+rejected with a conversion instruction; no legacy runner is invoked.
+
+`--resume` audits the committed prefix and safely reconciles one commit written
+before its checkpoint. Changed identities, unexpected commits and local working
+edits are rejected. Runtime checks
 must run separately on a disposable copy; syntax validation is clearly reported.
 
 ## Capability boundaries

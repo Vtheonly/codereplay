@@ -11,3 +11,5 @@ Fresh baseline, transformed and reconstructed live suites: each 42 pass, 0 fail,
 Full acceptance is NOT complete. Required IDE semantic adapters beyond conservative Python locals, full module/directory moves, v2.1 translation, multi-language progressive fragments, advanced timeline/identity migration, migrated legacy UI/MCP and GUI remain open. Dockerfile is implemented; CI container build/smoke checks were added, but local Docker unavailable.
 
 Delivery complete for the current supported core milestone: transformed ZIP, Git repository ZIP with .git, cloneable bundle, and detailed reports/logs delivered privately. Native export commit d15917e. GitHub Actions run 47480024003 passes both regression and Docker container build/smoke jobs. No claim that broader mandatory semantic/legacy/UI scope is complete.
+
+Continuation: implementing explicit create/modify/delete/rename operations, transformation-stage history, broader semantic refactoring and v2.1 compatibility. User requests useful removal/edit/rename stages; provenance remains explicit and no artificial bugs or filler changes will be generated.

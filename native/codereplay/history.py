@@ -12,9 +12,10 @@ from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .analysis import Graph, ordered_components
+from .analysis import Graph, build_graph, ordered_components
 from .files import Store, atomic_write, relative_path, safe_link, safe_path, save_json, secrets
 from .models import Commit, Operation, Plan, ReplayError, Snapshot, blob_hash, digest
+from .operations import apply_operations, state_hash
 
 
 class Git:
@@ -110,12 +111,21 @@ def progressive_states(entry, store: Store) -> list[bytes]:
 
 def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
               start: str, end: str, seed: int = 0, progressive: bool = True,
-              provenance: dict | None = None, atomic_groups: tuple[str, ...] = ()) -> Plan:
+              provenance: dict | None = None, atomic_groups: tuple[str, ...] = (),
+              transformation_report: dict | None = None) -> Plan:
     if target.findings:
         raise ReplayError("Sensitive files or credential findings block reconstruction; review exclusions first")
     if graph.snapshot != target.tree_hash:
         raise ReplayError("Dependency graph is stale")
-    entries = {e.path: e for e in target.entries}
+    base = target
+    if transformation_report is not None:
+        if transformation_report.get("source") != source.tree_hash or transformation_report.get("target") != target.tree_hash:
+            raise ReplayError("Transformation report is stale")
+        base = store.load_snapshot(transformation_report["history_source"])
+        if base.findings:
+            raise ReplayError("Unsafe source cannot be introduced into reconstructed history")
+        graph = build_graph(base, store)
+    entries = {e.path: e for e in base.entries}
     caches = {str(parent) for path in entries for parent in Path(path).parents
               if parent.name == "__pycache__"}
     atomic_groups = (*atomic_groups, *sorted(caches))
@@ -136,14 +146,17 @@ def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
         prerequisite_ids = tuple(sorted({completed[e["target"]] for e in graph.dependencies
             if e.get("resolved", True) and e["source"] in component and e["target"] in completed and e["target"] not in component}))
         if len(component) > 1:
-            stages = [[Operation(path, entries[path].blob, entries[path].mode) for path in component]]
+            stages = [[Operation(path, entries[path].blob, entries[path].mode, "create") for path in component]]
         else:
             entry = entries[component[0]]
             states = progressive_states(entry, store) if progressive else [store.get(entry.blob)]
             # Avoid one commit per function in large modules; keep up to three coherent stages.
             if len(states) > 3:
                 states = [states[0], states[len(states) // 2], states[-1]]
-            stages = [[Operation(entry.path, store.put(data), entry.mode)] for data in states]
+            stages = [[Operation(entry.path, store.put(data), entry.mode,
+                                 "create" if i == 0 else "modify",
+                                 expected_blob=store.put(states[i - 1]) if i else None,
+                                 expected_mode=entry.mode if i else None)] for i, data in enumerate(states)]
         previous = None
         for index, stage in enumerate(stages):
             dependencies = (*prerequisite_ids, *((previous,) if previous else ()))
@@ -160,16 +173,49 @@ def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
             previous = commit_id
         for path in component:
             completed[path] = previous
+    if transformation_report is not None:
+        current = base.tree_hash
+        evolution_state = {e.path: Operation(e.path, e.blob, e.mode) for e in base.entries}
+        previous_stage = None
+        for stage in transformation_report["stages"]:
+            if stage["before"] != current:
+                raise ReplayError("Transformation stages are not contiguous")
+            ops = tuple(Operation(**op) for op in stage["operations"])
+            evolution_state = apply_operations(evolution_state, ops, store)
+            if state_hash(evolution_state) != stage["after"]:
+                raise ReplayError("Transformation stage operations do not match its snapshot")
+            dependencies = tuple(sorted({completed[p] for op in ops for p in (op.path, op.old_path)
+                                         if p in completed} | ({previous_stage} if previous_stage else set())))
+            commit_id = "commit-" + digest({"operations": [asdict(op) for op in ops], "dependencies": dependencies})[:20]
+            units.append((commit_id, stage["summary"], ops, dependencies, ()))
+            for op in ops:
+                if op.old_path:
+                    completed.pop(op.old_path, None)
+                completed[op.path] = commit_id
+            previous_stage = commit_id
+            current = stage["after"]
+        if current != target.tree_hash:
+            raise ReplayError("Transformation stages do not reach the target")
     if not units:
         raise ReplayError("Cannot reconstruct an empty snapshot")
     times = timeline(len(units), start, end, seed)
-    commits = tuple(Commit(id, summary, ops, deps, symbols, timestamp,
-                           ("ajout de " if summary.startswith("Introduce") else "complète ")
-                           + summary.split(" ", 1)[1])
+    def fallback(summary):
+        for prefix, translated in (("Introduce ", "ajout de "), ("Extend ", "suite de "),
+                                   ("Complete ", "termine "), ("Rename ", "renomme "), ("Move ", "déplace ")):
+            if summary.startswith(prefix):
+                return (translated + summary[len(prefix):])[:200]
+        return summary[:200]
+
+    commits = tuple(Commit(id, summary, ops, deps, symbols, timestamp, fallback(summary))
                     for (id, summary, ops, deps, symbols), timestamp in zip(units, times))
-    return Plan(1, source.tree_hash, target.tree_hash, commits,
+    plan = Plan(2, source.tree_hash, target.tree_hash, commits,
                 {"kind": "reconstructed", "timeline": "simulated", "seed": seed,
-                 "original_source_preserved": True, **(provenance or {})})
+                 "original_source_preserved": True,
+                 "history_source": base.tree_hash,
+                 "transformation_stages": len(transformation_report["stages"]) if transformation_report else 0,
+                 **(provenance or {})})
+    validate_plan(plan, store)
+    return plan
 
 
 def message_request(plan: Plan, language: str = "fr-darija") -> dict:
@@ -180,7 +226,8 @@ def message_request(plan: Plan, language: str = "fr-darija") -> dict:
             "Write concise accurate messages in the requested language. Do not change code, order, "
             "timestamps or identities. This is explicitly reconstructed history.",
             "commits": [{"commit_id": c.id, "summary": c.summary, "files": [op.path for op in c.operations],
-                         "symbols": c.symbols, "fragments": [op.blob for op in c.operations],
+                         "symbols": c.symbols, "fragments": [op.blob for op in c.operations if op.blob],
+                         "operations": [{"action": op.action, "path": op.path, "old_path": op.old_path} for op in c.operations],
                          "dependencies": c.dependencies} for c in plan.commits]}
 
 
@@ -205,7 +252,7 @@ def import_messages(plan: Plan, response: dict) -> Plan:
 
 
 def validate_plan(plan: Plan, store: Store) -> dict[str, Operation]:
-    if plan.version != 1 or not plan.commits or plan.provenance.get("kind") != "reconstructed":
+    if type(plan.version) is not int or plan.version not in {1, 2} or not plan.commits or plan.provenance.get("kind") != "reconstructed":
         raise ReplayError("Unsupported or unmarked reconstruction plan")
     seen, state, dates = set(), {}, []
     for c in plan.commits:
@@ -218,26 +265,9 @@ def validate_plan(plan: Plan, store: Store) -> dict[str, Operation]:
         dates.append(date)
         if not c.message.strip() or any(ord(x) < 32 or ord(x) == 127 for x in c.message):
             raise ReplayError("Invalid commit message")
-        changed = False
-        for op in c.operations:
-            relative_path(op.path)
-            if op.action != "write" or op.old_path is not None or op.mode not in {"100644", "100755", "120000"}:
-                raise ReplayError("Unsupported operation or file mode")
-            data = store.get(op.blob)
-            if op.mode == "120000":
-                safe_link(op.path, os.fsdecode(data))
-            if secrets(op.path, data):
-                raise ReplayError(f"Credential finding blocks commit of {op.path}")
-            changed |= state.get(op.path) != op
-            state[op.path] = op
-        if not changed:
-            raise ReplayError("Plan contains an empty commit")
-    if digest([(p, op.mode, op.blob) for p, op in sorted(state.items())]) != plan.target:
+        state = apply_operations(state, c.operations, store)
+    if state_hash(state) != plan.target:
         raise ReplayError("Plan final state does not match target snapshot")
-    # File/symlink parent collisions must be rejected before writing anything.
-    for path in state:
-        if any(parent.as_posix() in state for parent in Path(path).parents if str(parent) != "."):
-            raise ReplayError("A file or symbolic link is the parent of another path")
     return state
 
 
@@ -252,36 +282,60 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
     record_path = destination / ".git" / "codereplay-state.json"
     records = []
     if resume:
-        if destination.is_symlink() or not record_path.is_file():
+        if destination.is_symlink() or (destination / ".git").is_symlink() or not record_path.is_file():
             raise ReplayError("Resume requires a CodeReplay checkpoint")
         checkpoint = json.loads(record_path.read_bytes())
         if checkpoint["fingerprint"] != plan.fingerprint:
             raise ReplayError("Checkpoint belongs to a different plan")
+        if checkpoint.get("identity", identity) != identity:
+            raise ReplayError("Checkpoint belongs to a different contributor identity")
         records = checkpoint["commits"]
-        if records:
-            if git.run(destination, ["rev-parse", "HEAD"]).decode().strip() != records[-1]["sha"]:
-                raise ReplayError("Checkpoint HEAD drift")
-            expected = {}
-            for c, record in zip(plan.commits, records):
-                if record["id"] != c.id:
-                    raise ReplayError("Checkpoint commit order mismatch")
-                expected.update({op.path: op for op in c.operations})
-            if git.tree(destination) != sorted((p, op.mode, op.blob) for p, op in expected.items()):
-                raise ReplayError("Checkpoint tree drift")
         if len(records) > len(plan.commits):
             raise ReplayError("Checkpoint has extra commits")
+        branch = git.run(destination, ["symbolic-ref", "HEAD"]).decode().strip()
+        if branch != "refs/heads/reconstructed":
+            raise ReplayError("Checkpoint is on a different branch")
+        try:
+            shas = git.run(destination, ["rev-list", "--reverse", "HEAD"]).decode().splitlines()
+        except ReplayError:
+            if records or (destination / ".git/refs/heads/reconstructed").exists():
+                raise
+            shas = []
+        if not len(records) <= len(shas) <= min(len(records) + 1, len(plan.commits)):
+            raise ReplayError("Checkpoint history drift")
+        for record, commit, sha in zip(records, plan.commits, shas):
+            if record["id"] != commit.id or record["sha"] != sha:
+                raise ReplayError("Checkpoint commit order or HEAD drift")
+        expected = {}
+        if shas:
+            audited = audit_history(plan, store, destination, through=len(shas))
+            for commit in plan.commits[:len(shas)]:
+                expected = apply_operations(expected, commit.operations, store)
+            if len(shas) > len(records):
+                commit, sha = plan.commits[len(records)], shas[-1]
+                records.append({"id": commit.id, "sha": sha,
+                                "tree": git.run(destination, ["rev-parse", sha + "^{tree}"]).decode().strip(),
+                                "summary": commit.summary})
+        on_disk = store.scan(destination)
+        if on_disk.entries and on_disk.tree_hash != state_hash(expected):
+            raise ReplayError("Checkpoint working files drifted; refusing to overwrite edits")
+        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "commits": records})
     else:
         if destination.exists() or destination.is_symlink():
             raise ReplayError("Reconstruction destination must not exist")
         destination.mkdir(parents=True)
         git.run(destination, ["init", "-q", "-b", "reconstructed"])
         git.run(destination, ["config", "core.autocrlf", "false"])
-        save_json(record_path, {"fingerprint": plan.fingerprint, "commits": []})
+        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "commits": []})
     parent = records[-1]["sha"] if records else None
     # Reset the index to the checkpoint (or empty), then write raw blobs into it.
     git.run(destination, ["read-tree", parent] if parent else ["read-tree", "--empty"])
     for c in plan.commits[len(records):]:
         for op in c.operations:
+            if op.action in {"delete", "rename"}:
+                git.run(destination, ["update-index", "--force-remove", "--", op.old_path or op.path])
+            if op.action == "delete":
+                continue
             data = store.get(op.blob)
             oid = git.run(destination, ["hash-object", "-w", "--stdin"], data).decode().strip()
             git.run(destination, ["update-index", "--add", "--cacheinfo", op.mode, oid, op.path])
@@ -292,16 +346,21 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
                for key, value in (("NAME", identity["name"]), ("EMAIL", identity["email"]), ("DATE", c.timestamp))}
         sha = git.run(destination, ["commit-tree", tree, *(["-p", parent] if parent else [])],
                       message.encode(), env).decode().strip()
-        # Write checkpoint before moving the branch; interrupted update can be diagnosed safely.
+        # An interrupted branch/checkpoint update is reconciled by audited prefix recovery.
         git.run(destination, ["update-ref", "refs/heads/reconstructed", sha, parent or "0" * 40])
         records.append({"id": c.id, "sha": sha, "tree": tree, "summary": c.summary})
-        save_json(record_path, {"fingerprint": plan.fingerprint, "commits": records})
+        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "commits": records})
         parent = sha
     actual = git.tree(destination)
     expected = sorted((p, op.mode, op.blob) for p, op in final_state.items())
     if actual != expected:
         raise ReplayError("Reconstructed Git tree differs from target")
     # Materialize from the canonical store, bypassing Git smudge filters and hooks.
+    disk = store.scan(destination)
+    for entry in disk.entries:
+        wanted = final_state.get(entry.path)
+        if wanted is None or (entry.mode == "120000") != (wanted.mode == "120000"):
+            safe_path(destination, entry.path, allow_leaf_link=True).unlink()
     for path, op in sorted(final_state.items()):
         file = safe_path(destination, path, allow_leaf_link=op.mode == "120000")
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -322,26 +381,32 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
     return report
 
 
-def audit_history(plan: Plan, store: Store, repository: Path) -> dict:
+def audit_history(plan: Plan, store: Store, repository: Path, *, through: int | None = None) -> dict:
     """Verify every committed tree, diff scope, subject, timestamp and Python prefix."""
     validate_plan(plan, store)
     git = Git()
     shas = git.run(repository, ["rev-list", "--reverse", "HEAD"]).decode().splitlines()
-    if len(shas) != len(plan.commits):
+    count = len(plan.commits) if through is None else through
+    if type(count) is not int or not 1 <= count <= len(plan.commits) or len(shas) != count:
         raise ReplayError("History contains an unexpected number of commits")
     algorithm = git.run(repository, ["rev-parse", "--show-object-format"]).decode().strip()
-    state, oid_cache, records = {}, {}, []
+    state, versions, oid_cache, records = {}, {}, {}, []
     for commit, sha in zip(plan.commits, shas):
-        changed = set()
+        next_state = apply_operations({p: Operation(p, blob, mode) for p, (mode, blob) in versions.items()}, commit.operations, store)
+        changed = {p for p in set(versions) | set(next_state)
+                   if versions.get(p) != ((next_state[p].mode, next_state[p].blob) if p in next_state else None)}
+        versions = {p: (op.mode, op.blob) for p, op in next_state.items()}
         for op in commit.operations:
+            if op.action in {"delete", "rename"}:
+                state.pop(op.old_path or op.path)
+            if op.action == "delete":
+                continue
             data = store.get(op.blob)
             if op.blob not in oid_cache:
                 obj = hashlib.new(algorithm)
                 obj.update(f"blob {len(data)}\0".encode() + data)
                 oid_cache[op.blob] = obj.hexdigest()
             expected = (op.mode, oid_cache[op.blob])
-            if state.get(op.path) != expected:
-                changed.add(op.path)
             state[op.path] = expected
             if op.path.endswith(".py"):
                 from .files import encoding
@@ -357,7 +422,7 @@ def audit_history(plan: Plan, store: Store, repository: Path) -> dict:
         if actual != state:
             raise ReplayError(f"Intermediate tree differs from plan at {commit.id}")
         paths = {os.fsdecode(p) for p in git.run(repository, ["diff-tree", "--root", "--no-commit-id",
-                  "--name-only", "-r", "-z", sha]).split(b"\0") if p}
+                  "--name-only", "--no-renames", "-r", "-z", sha]).split(b"\0") if p}
         if not changed or paths != changed:
             raise ReplayError(f"Unexpected or empty diff at {commit.id}")
         meta = git.run(repository, ["show", "-s", "--format=%s%x00%aI%x00%B", sha]).decode()

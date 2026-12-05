@@ -67,10 +67,12 @@ class Graph:
 @dataclass(frozen=True)
 class Operation:
     path: str
-    blob: str
-    mode: str
+    blob: str = ""
+    mode: str = ""
     action: str = "write"
     old_path: str | None = None
+    expected_blob: str | None = None
+    expected_mode: str | None = None
 
 
 @dataclass(frozen=True)
@@ -94,10 +96,17 @@ class Plan:
 
     @property
     def fingerprint(self) -> str:
-        return digest(self)
+        return digest(self.to_dict())
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        value = asdict(self)
+        if self.version == 1:
+            for commit in value["commits"]:
+                for op in commit["operations"]:
+                    for key in ("expected_blob", "expected_mode"):
+                        if op[key] is None:
+                            del op[key]
+        return value
 
     @classmethod
     def from_dict(cls, value: dict) -> Plan:

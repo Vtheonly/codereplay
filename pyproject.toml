@@ -19,6 +19,9 @@ codereplay-native = "codereplay.cli:main"
 where = ["native"]
 include = ["codereplay*"]
 
+[tool.setuptools.data-files]
+"share/codereplay/schema" = ["schema/codereplay-v2.1.schema.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["native/tests"]
 pythonpath = ["native"]

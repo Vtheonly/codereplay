@@ -6,6 +6,7 @@ import keyword
 import os
 import posixpath
 import re
+import shutil
 import tempfile
 import tokenize
 from pathlib import Path, PurePosixPath
@@ -15,6 +16,8 @@ import jedi
 from .analysis import build_graph, parse, walk
 from .files import Store, atomic_write, publish_directory, relative_path, safe_path, save_json
 from .models import ReplayError, Snapshot
+from .operations import snapshot_operations
+from dataclasses import asdict
 
 
 PROTECTED = re.compile(
@@ -60,7 +63,8 @@ def comment_cleanup(data: bytes, lang: str, enc: str, mode: str) -> tuple[bytes,
     for start, end, line, comment in spans:
         protected = bool(PROTECTED.search(comment)) or line == 1 and comment.startswith("#!")
         body = re.sub(r"^[\s#/*-]+|[\s*/-]+$", "", comment)
-        redundant = not body or body.lower() in {"imports", "main", "functions", "constants"}
+        redundant = (not body or bool(re.fullmatch(r"[\s#/*=._-]+", comment))
+                     or body.lower() in {"imports", "main", "functions", "constants"})
         remove = not protected and (mode == "ordinary" or redundant)
         report.append({"line": line, "status": "removed" if remove else "protected" if protected else "kept",
                        "reason": "required_directive_or_attribution" if protected else mode})
@@ -193,9 +197,10 @@ def rename_path(root: Path, old: str, new: str, store: Store) -> list[dict]:
 def transform(source: Snapshot, store: Store, destination: Path, spec: dict) -> tuple[Snapshot, dict]:
     if spec.get("source") != source.tree_hash:
         raise ReplayError("Transformation request is stale")
-    if set(spec) - {"source", "comments", "renames", "paths", "exclude", "edits"}:
+    if set(spec) - {"source", "comments", "renames", "paths", "exclude", "edits", "remove"}:
         raise ReplayError("Unknown transformation fields")
-    report = {"source": source.tree_hash, "comments": [], "symbols": [], "paths": [], "exclusions": [], "edits": []}
+    report = {"source": source.tree_hash, "comments": [], "symbols": [], "paths": [], "exclusions": [], "edits": [],
+              "removals": [], "stages": []}
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="replay-transform-", dir=destination.parent) as tmp:
         root = Path(tmp) / "target"
@@ -206,6 +211,32 @@ def transform(source: Snapshot, store: Store, destination: Path, spec: dict) -> 
                 raise ReplayError("Exclusion needs a file and an explicit reason")
             file.unlink()
             report["exclusions"].append(item)
+        current = store.scan(root)
+        report["history_source"] = current.tree_hash
+
+        def record_stage(kind, summary, moves=None):
+            nonlocal current
+            after = store.scan(root)
+            if after.tree_hash == current.tree_hash:
+                return
+            operations = snapshot_operations(current, after, moves)
+            report["stages"].append({"kind": kind, "summary": summary,
+                                     "before": current.tree_hash, "after": after.tree_hash,
+                                     "operations": [asdict(op) for op in operations]})
+            current = after
+
+        for item in spec.get("remove", []):
+            file = safe_path(root, item["path"])
+            if not item.get("reason") or not file.exists() or file.is_symlink():
+                raise ReplayError("Removal requires an existing ordinary path and a stated reason")
+            if file.is_dir():
+                shutil.rmtree(file)
+            elif file.is_file():
+                file.unlink()
+            else:
+                raise ReplayError("Unsupported removal target")
+            report["removals"].append(item)
+            record_stage("cleanup", item["reason"])
         for policy in spec.get("comments", []):
             prefix = policy.get("prefix", "")
             if prefix:
@@ -218,10 +249,13 @@ def transform(source: Snapshot, store: Store, destination: Path, spec: dict) -> 
                         if data != file.read_bytes():
                             atomic_write(file, data, file.stat().st_mode & 0o777)
                         report["comments"].extend({"path": entry.path, **r} for r in records)
+            record_stage("comments", f"Remove redundant comments in {prefix or 'the project'}")
         for item in spec.get("renames", []):
             report["symbols"].extend(rename_python(root, **item))
+            record_stage("symbol_rename", f"Rename {report['symbols'][-1]['old_name']} to {item['new_name']}")
         for item in spec.get("paths", []):
             report["paths"].extend(rename_path(root, item["old"], item["new"], store))
+            record_stage("path_rename", f"Move {item['old']} to {item['new']}", {item["old"]: item["new"]})
         for item in spec.get("edits", []):
             file = safe_path(root, item["path"])
             old, new = item["old"].encode(), item["new"].encode()
@@ -230,6 +264,7 @@ def transform(source: Snapshot, store: Store, destination: Path, spec: dict) -> 
                 raise ReplayError("Reviewed edit must match exactly once and state its reason")
             atomic_write(file, data.replace(old, new), file.stat().st_mode & 0o777)
             report["edits"].append({"path": item["path"], "reason": item["reason"]})
+            record_stage("edit", item["reason"])
         target = store.scan(root)
         graph = build_graph(target, store)
         before = build_graph(source, store)

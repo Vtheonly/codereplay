@@ -13,6 +13,7 @@ from .history import Git, import_messages, make_plan, message_request, reconstru
 from .models import Plan, ReplayError
 from .transforms import transform
 from .validation import validate_snapshot
+from .compatibility import import_v21
 
 
 def load(path):
@@ -40,6 +41,7 @@ def main(argv=None) -> int:
     plan = sub.add_parser("plan")
     plan.add_argument("snapshot")
     plan.add_argument("--source")
+    plan.add_argument("--transformations", type=Path, help="Replay the actual reviewed transformation stages")
     plan.add_argument("--start", required=True)
     plan.add_argument("--end", required=True)
     plan.add_argument("--seed", type=int, default=0)
@@ -67,6 +69,12 @@ def main(argv=None) -> int:
     export_repo.add_argument("repository", type=Path)
     export_repo.add_argument("destination", type=Path)
     export_repo.add_argument("--name", default="project")
+    legacy = sub.add_parser("import-v21")
+    legacy.add_argument("manifest", type=Path)
+    legacy.add_argument("repository", type=Path)
+    legacy.add_argument("--start", required=True)
+    legacy.add_argument("--end", required=True)
+    legacy.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     store = Store(args.store)
     try:
@@ -89,7 +97,8 @@ def main(argv=None) -> int:
             target = store.load_snapshot(args.snapshot)
             source = store.load_snapshot(args.source) if args.source else target
             value = make_plan(source, target, build_graph(target, store), store, start=args.start,
-                              end=args.end, seed=args.seed, atomic_groups=tuple(args.atomic_group))
+                              end=args.end, seed=args.seed, atomic_groups=tuple(args.atomic_group),
+                              transformation_report=load(args.transformations) if args.transformations else None)
             save_json(args.out, value)
             result = {"commits": len(value.commits), "fingerprint": value.fingerprint}
         elif args.command == "messages-export":
@@ -105,6 +114,10 @@ def main(argv=None) -> int:
                                  identity=load(args.identity) if args.identity else None, resume=args.resume)
             save_json(args.report, result)
             result = {"verified": result["verified"], "head": result["head"], "commits": len(result["commits"])}
+        elif args.command == "import-v21":
+            value = import_v21(load(args.manifest), args.repository, store, start=args.start, end=args.end)
+            save_json(args.out, value)
+            result = {"out": str(args.out), "commits": len(value.commits), "target": value.target}
         elif args.command == "export":
             result = export_repository(Plan.from_dict(load(args.plan)), store, args.repository, args.destination, args.name)
         elif args.command == "validate":
