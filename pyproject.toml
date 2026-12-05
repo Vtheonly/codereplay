@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codereplay-native"
+version = "0.2.0"
+description = "Local codebase analysis and explicitly reconstructed Git histories"
+requires-python = ">=3.11"
+dependencies = ["tree-sitter==0.25.2", "tree-sitter-language-pack==0.13.0", "jedi==0.19.2", "jsonschema>=4.23,<5", "PyYAML>=6,<7"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+codereplay-native = "codereplay.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["native"]
+include = ["codereplay*"]
+
+[tool.pytest.ini_options]
+testpaths = ["native/tests"]
+pythonpath = ["native"]

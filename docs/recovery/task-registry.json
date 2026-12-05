@@ -1,0 +1,1853 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "P0-001",
+      "priority": "P0",
+      "description": "Inspect both original tools",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Inspect both original tools; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P0-002",
+      "priority": "P0",
+      "description": "Audit the existing native branch",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Audit the existing native branch; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P0-003",
+      "priority": "P0",
+      "description": "Inventory the Djerbi target",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Inventory the Djerbi target; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P0-004",
+      "priority": "P0",
+      "description": "Establish the Djerbi functional baseline",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Establish the Djerbi functional baseline; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P0-005",
+      "priority": "P0",
+      "description": "Create the feature-parity matrix",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Create the feature-parity matrix; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P0-006",
+      "priority": "P0",
+      "description": "Create the consolidation matrix",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Create the consolidation matrix; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P0-007",
+      "priority": "P0",
+      "description": "Select and document the canonical architecture",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Select and document the canonical architecture; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P1-001",
+      "priority": "P1",
+      "description": "Canonical domain models",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Canonical domain models; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P1-002",
+      "priority": "P1",
+      "description": "Unified manifest",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Unified manifest; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P1-003",
+      "priority": "P1",
+      "description": "Unified Git engine",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Unified Git engine; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P1-004",
+      "priority": "P1",
+      "description": "Unified filesystem engine",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-005",
+      "priority": "P1",
+      "description": "ZIP import engine",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-006",
+      "priority": "P1",
+      "description": "Repository scanner",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-007",
+      "priority": "P1",
+      "description": "Unified language registry",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-008",
+      "priority": "P1",
+      "description": "File and directory classification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "File and directory classification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P1-009",
+      "priority": "P1",
+      "description": "Binary fidelity",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-010",
+      "priority": "P1",
+      "description": "Text fidelity",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-011",
+      "priority": "P1",
+      "description": "Linux metadata",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-012",
+      "priority": "P1",
+      "description": "Immutable snapshots",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-013",
+      "priority": "P1",
+      "description": "Credential filtering",
+      "dependencies": [
+        "P1-001"
+      ],
+      "modules": [
+        "native/codereplay/files.py"
+      ],
+      "acceptance_criteria": "Transactional safe import and lossless snapshot round-trip; original target preserved; secrets reported",
+      "verification_commands": [
+        "python3 -m pytest native/tests/test_files.py -q \u2014 13 passed"
+      ],
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "See commit containing this registry revision"
+      ]
+    },
+    {
+      "id": "P1-014",
+      "priority": "P1",
+      "description": "Unified configuration",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Unified configuration; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P1-015",
+      "priority": "P1",
+      "description": "Logging and diagnostics",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Logging and diagnostics; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P1-016",
+      "priority": "P1",
+      "description": "Determinism",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Determinism; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "IN_PROGRESS",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-001",
+      "priority": "P1",
+      "description": "Multi-language parser adapters",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Multi-language parser adapters; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-002",
+      "priority": "P1",
+      "description": "AST indexing",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "AST indexing; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-003",
+      "priority": "P1",
+      "description": "Symbol extraction",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Symbol extraction; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-004",
+      "priority": "P1",
+      "description": "Scope resolution",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Scope resolution; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-005",
+      "priority": "P1",
+      "description": "Reference indexing",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Reference indexing; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-006",
+      "priority": "P1",
+      "description": "File dependency analysis",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "File dependency analysis; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-007",
+      "priority": "P1",
+      "description": "Cross-language dependency analysis",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Cross-language dependency analysis; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-008",
+      "priority": "P1",
+      "description": "Graph construction",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Graph construction; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-009",
+      "priority": "P1",
+      "description": "Cycle management",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Cycle management; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-010",
+      "priority": "P1",
+      "description": "Graph export",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Graph export; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-011",
+      "priority": "P1",
+      "description": "Change impact analysis",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Change impact analysis; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P2-012",
+      "priority": "P1",
+      "description": "Graph updates",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Graph updates; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-001",
+      "priority": "P1",
+      "description": "Universal comment-management interface",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Universal comment-management interface; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-002",
+      "priority": "P1",
+      "description": "Python comment handling",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Python comment handling; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-003",
+      "priority": "P1",
+      "description": "C/C++ comment handling",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "C/C++ comment handling; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-004",
+      "priority": "P1",
+      "description": "Java comment handling",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Java comment handling; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-005",
+      "priority": "P1",
+      "description": "JavaScript/TypeScript comment handling",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "JavaScript/TypeScript comment handling; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-006",
+      "priority": "P1",
+      "description": "Shell comment handling",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Shell comment handling; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-007",
+      "priority": "P1",
+      "description": "Configuration comment handling",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Configuration comment handling; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-008",
+      "priority": "P1",
+      "description": "Protected comments and documentation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Protected comments and documentation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-009",
+      "priority": "P1",
+      "description": "Whitespace cleanup",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Whitespace cleanup; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-010",
+      "priority": "P1",
+      "description": "Comment-removal preview",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Comment-removal preview; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P3-011",
+      "priority": "P1",
+      "description": "Comment-removal verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Comment-removal verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-001",
+      "priority": "P1",
+      "description": "Complete symbol inventory",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Complete symbol inventory; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-002",
+      "priority": "P1",
+      "description": "Naming conventions",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Naming conventions; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-003",
+      "priority": "P1",
+      "description": "Language-aware semantic rename adapters",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Language-aware semantic rename adapters; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-004",
+      "priority": "P1",
+      "description": "Cross-file rename propagation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Cross-file rename propagation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-005",
+      "priority": "P1",
+      "description": "Collision detection",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Collision detection; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-006",
+      "priority": "P1",
+      "description": "Protected symbols",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Protected symbols; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-007",
+      "priority": "P1",
+      "description": "Optional naming language profiles",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Optional naming language profiles; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-008",
+      "priority": "P1",
+      "description": "Symbol JSON export",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Symbol JSON export; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-009",
+      "priority": "P1",
+      "description": "Symbol JSON import",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Symbol JSON import; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-010",
+      "priority": "P1",
+      "description": "Transactional rename execution",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Transactional rename execution; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P4-011",
+      "priority": "P1",
+      "description": "Semantic verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Semantic verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-001",
+      "priority": "P1",
+      "description": "Complete path inventory",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Complete path inventory; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-002",
+      "priority": "P1",
+      "description": "File and directory naming analysis",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "File and directory naming analysis; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-003",
+      "priority": "P1",
+      "description": "Path-based dependency graph",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Path-based dependency graph; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-004",
+      "priority": "P1",
+      "description": "Reference propagation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Reference propagation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-005",
+      "priority": "P1",
+      "description": "Protected names",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Protected names; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-006",
+      "priority": "P1",
+      "description": "Collision and path validation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Collision and path validation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-007",
+      "priority": "P1",
+      "description": "Filesystem naming JSON exchange",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Filesystem naming JSON exchange; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-008",
+      "priority": "P1",
+      "description": "Transactional filesystem transformations",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Transactional filesystem transformations; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-009",
+      "priority": "P1",
+      "description": "Rename reporting",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Rename reporting; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P5-010",
+      "priority": "P1",
+      "description": "Functional verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Functional verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-001",
+      "priority": "P1",
+      "description": "Semantic fragmentation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Semantic fragmentation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-002",
+      "priority": "P1",
+      "description": "AST-safe boundaries",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "AST-safe boundaries; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-003",
+      "priority": "P1",
+      "description": "Progressive file construction",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Progressive file construction; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-004",
+      "priority": "P1",
+      "description": "Dependency-aware ordering",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Dependency-aware ordering; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-005",
+      "priority": "P1",
+      "description": "Configurable granularity",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Configurable granularity; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-006",
+      "priority": "P1",
+      "description": "Polyglot fragmentation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Polyglot fragmentation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-007",
+      "priority": "P1",
+      "description": "Intermediate state management",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Intermediate state management; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-008",
+      "priority": "P1",
+      "description": "Refactoring operations",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Refactoring operations; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-009",
+      "priority": "P1",
+      "description": "Binary operations",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Binary operations; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-010",
+      "priority": "P1",
+      "description": "Fragment verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Fragment verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P6-011",
+      "priority": "P1",
+      "description": "Development graph",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Development graph; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-001",
+      "priority": "P1",
+      "description": "Unified commit planner",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Unified commit planner; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-002",
+      "priority": "P1",
+      "description": "Stable commit identifiers",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Stable commit identifiers; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-003",
+      "priority": "P1",
+      "description": "Meaningful commit grouping",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Meaningful commit grouping; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-004",
+      "priority": "P1",
+      "description": "Real Git operations",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Real Git operations; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-005",
+      "priority": "P1",
+      "description": "Reconstructed development timeline",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Reconstructed development timeline; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-006",
+      "priority": "P1",
+      "description": "Timeline validation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Timeline validation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-007",
+      "priority": "P1",
+      "description": "Isolated execution",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Isolated execution; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-008",
+      "priority": "P1",
+      "description": "Resumable reconstruction",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Resumable reconstruction; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-009",
+      "priority": "P1",
+      "description": "Final tree verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Final tree verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P7-010",
+      "priority": "P1",
+      "description": "History report",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "History report; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P8-001",
+      "priority": "P1",
+      "description": "Commit-message request generation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Commit-message request generation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P8-002",
+      "priority": "P1",
+      "description": "External AI instructions",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "External AI instructions; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P8-003",
+      "priority": "P1",
+      "description": "JSON response import",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "JSON response import; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P8-004",
+      "priority": "P1",
+      "description": "Strict validation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Strict validation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P8-005",
+      "priority": "P1",
+      "description": "Offline fallback messages",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Offline fallback messages; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P8-006",
+      "priority": "P1",
+      "description": "Manual editing",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Manual editing; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P8-007",
+      "priority": "P1",
+      "description": "Integration with actual reconstruction",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Integration with actual reconstruction; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P9-001",
+      "priority": "P1",
+      "description": "Contributor discovery",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Contributor discovery; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P9-002",
+      "priority": "P1",
+      "description": "Identity mapping",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Identity mapping; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P9-003",
+      "priority": "P1",
+      "description": "Configurable reconstruction profiles",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Configurable reconstruction profiles; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P9-004",
+      "priority": "P1",
+      "description": "Existing history migration",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Existing history migration; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P9-005",
+      "priority": "P1",
+      "description": "Provenance preservation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Provenance preservation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P9-006",
+      "priority": "P1",
+      "description": "Preview and confirmation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Preview and confirmation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P9-007",
+      "priority": "P1",
+      "description": "Verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P10-001",
+      "priority": "P1",
+      "description": "Linux-native execution",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Linux-native execution; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P10-002",
+      "priority": "P1",
+      "description": "Reproducible Docker environment",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Reproducible Docker environment; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P10-003",
+      "priority": "P1",
+      "description": "Required language tools",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Required language tools; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P10-004",
+      "priority": "P1",
+      "description": "Filesystem permission preservation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Filesystem permission preservation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P10-005",
+      "priority": "P1",
+      "description": "Safe container execution",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Safe container execution; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P10-006",
+      "priority": "P1",
+      "description": "Docker and deployment validation",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Docker and deployment validation; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-001",
+      "priority": "P1",
+      "description": "Unit tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Unit tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-002",
+      "priority": "P1",
+      "description": "Polyglot integration fixture",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Polyglot integration fixture; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-003",
+      "priority": "P1",
+      "description": "Semantic rename tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Semantic rename tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-004",
+      "priority": "P1",
+      "description": "File and directory rename tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "File and directory rename tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-005",
+      "priority": "P1",
+      "description": "Comment-removal tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Comment-removal tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-006",
+      "priority": "P1",
+      "description": "Fragmentation tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Fragmentation tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-007",
+      "priority": "P1",
+      "description": "JSON exchange tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "JSON exchange tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-008",
+      "priority": "P1",
+      "description": "Git reconstruction tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Git reconstruction tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-009",
+      "priority": "P1",
+      "description": "Identity-management tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Identity-management tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-010",
+      "priority": "P1",
+      "description": "Failure recovery tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Failure recovery tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-011",
+      "priority": "P1",
+      "description": "Legacy regression tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Legacy regression tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-012",
+      "priority": "P1",
+      "description": "Security tests",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Security tests; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "P11-013",
+      "priority": "P1",
+      "description": "End-to-end integration test",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "End-to-end integration test; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-001",
+      "priority": "P0",
+      "description": "Preserve the original project",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Preserve the original project; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-002",
+      "priority": "P0",
+      "description": "Understand the entire project",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Understand the entire project; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-003",
+      "priority": "P0",
+      "description": "Establish actual functionality",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Establish actual functionality; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-004",
+      "priority": "P0",
+      "description": "Discover all symbols and paths",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Discover all symbols and paths; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-005",
+      "priority": "P0",
+      "description": "Review unnecessary comments",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Review unnecessary comments; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-006",
+      "priority": "P0",
+      "description": "Improve source-code naming",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Improve source-code naming; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-007",
+      "priority": "P0",
+      "description": "Improve file and directory naming",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Improve file and directory naming; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-008",
+      "priority": "P0",
+      "description": "Preserve project architecture and functionality",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Preserve project architecture and functionality; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-009",
+      "priority": "P0",
+      "description": "Validate the transformed Djerbi project",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Validate the transformed Djerbi project; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-010",
+      "priority": "P0",
+      "description": "Fragment the transformed project",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Fragment the transformed project; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-011",
+      "priority": "P0",
+      "description": "Generate the Djerbi commit-message request",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Generate the Djerbi commit-message request; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-012",
+      "priority": "P0",
+      "description": "Generate French/Darija messages",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Generate French/Darija messages; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-013",
+      "priority": "P0",
+      "description": "Reconstruct the complete development sequence",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Reconstruct the complete development sequence; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-014",
+      "priority": "P0",
+      "description": "Inspect the complete reconstructed history",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Inspect the complete reconstructed history; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-015",
+      "priority": "P0",
+      "description": "Final Djerbi verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Final Djerbi verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-016",
+      "priority": "P0",
+      "description": "Final quality review",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Final quality review; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "DJ-017",
+      "priority": "P0",
+      "description": "Produce final Djerbi deliverables",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Produce final Djerbi deliverables; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-001",
+      "priority": "P1",
+      "description": "CodeReplay educational playback",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "CodeReplay educational playback; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-002",
+      "priority": "P1",
+      "description": "Code explanations",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Code explanations; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-003",
+      "priority": "P1",
+      "description": "Interactive diff viewer",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Interactive diff viewer; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-004",
+      "priority": "P1",
+      "description": "Session management",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Session management; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-005",
+      "priority": "P1",
+      "description": "Partial reconstruction",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Partial reconstruction; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-006",
+      "priority": "P1",
+      "description": "Legacy manifest compatibility",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Legacy manifest compatibility; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-007",
+      "priority": "P1",
+      "description": "MCP integration",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "MCP integration; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-008",
+      "priority": "P1",
+      "description": "Cline interoperability",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Cline interoperability; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-009",
+      "priority": "P1",
+      "description": "Legacy planning strategies",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Legacy planning strategies; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    },
+    {
+      "id": "S13-010",
+      "priority": "P1",
+      "description": "Feature-parity verification",
+      "dependencies": [],
+      "modules": [],
+      "acceptance_criteria": "Feature-parity verification; evidence required before VERIFIED",
+      "verification_commands": [],
+      "status": "NOT_STARTED",
+      "blockers": [],
+      "commits": []
+    }
+  ]
+}

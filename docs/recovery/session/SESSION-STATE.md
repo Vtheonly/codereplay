@@ -1,0 +1,2 @@
+# Session state
+2026-12-05: branch c7e4fa4 checked out. Archive located on origin/main after user clarification; SHA256 c2e631ee0ee6637d3ce449038e6d58e8e5210da786395516fed7f779dda93e0a. Target kept outside tool repo. Legacy Python baseline: 81 passed. Initial TypeScript baseline: 23 passed, 2 failed, 6 skipped due to MCP launch timeouts; build prerequisite under investigation. Native core implementation in progress.

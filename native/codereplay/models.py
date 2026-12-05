@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass, field, is_dataclass
+from typing import Any
+
+
+class ReplayError(ValueError):
+    """An invalid input or a failed safety/verification boundary."""
+
+
+def primitive(value: Any) -> Any:
+    return asdict(value) if is_dataclass(value) else value
+
+
+def canonical(value: Any) -> bytes:
+    return json.dumps(primitive(value), sort_keys=True, ensure_ascii=True,
+                      separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def digest(value: Any) -> str:
+    return hashlib.sha256(canonical(value)).hexdigest()
+
+
+def blob_hash(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+@dataclass(frozen=True)
+class Entry:
+    path: str
+    blob: str
+    mode: str
+    size: int
+    language: str
+    role: str
+    encoding: str | None = None
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    entries: tuple[Entry, ...]
+    exclusions: tuple[dict, ...] = ()
+    findings: tuple[dict, ...] = ()
+
+    @property
+    def tree_hash(self) -> str:
+        # Language classification does not change source identity.
+        return digest([(e.path, e.mode, e.blob) for e in self.entries])
+
+    def to_dict(self) -> dict:
+        return {**asdict(self), "tree_hash": self.tree_hash}
+
+
+@dataclass
+class Graph:
+    snapshot: str
+    files: dict[str, dict] = field(default_factory=dict)
+    directories: list[str] = field(default_factory=list)
+    symbols: list[dict] = field(default_factory=list)
+    references: list[dict] = field(default_factory=list)
+    dependencies: list[dict] = field(default_factory=list)
+    diagnostics: list[dict] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Operation:
+    path: str
+    blob: str
+    mode: str
+    action: str = "write"
+    old_path: str | None = None
+
+
+@dataclass(frozen=True)
+class Commit:
+    id: str
+    summary: str
+    operations: tuple[Operation, ...]
+    dependencies: tuple[str, ...]
+    symbols: tuple[str, ...]
+    timestamp: str
+    message: str
+
+
+@dataclass(frozen=True)
+class Plan:
+    version: int
+    source: str
+    target: str
+    commits: tuple[Commit, ...]
+    provenance: dict
+
+    @property
+    def fingerprint(self) -> str:
+        return digest(self)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, value: dict) -> Plan:
+        try:
+            return cls(**{**value, "commits": tuple(
+                Commit(**{**c, "operations": tuple(Operation(**op) for op in c["operations"]),
+                          "dependencies": tuple(c["dependencies"]), "symbols": tuple(c["symbols"])})
+                for c in value["commits"])})
+        except (KeyError, TypeError) as exc:
+            raise ReplayError("Invalid native plan") from exc
