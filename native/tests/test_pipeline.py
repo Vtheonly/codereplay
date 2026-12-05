@@ -11,6 +11,7 @@ from codereplay.history import Git, audit_history, import_messages, make_plan, m
 from codereplay.models import ReplayError
 from codereplay.transforms import comment_cleanup, transform
 from codereplay.validation import validate_snapshot
+from codereplay.exports import export_repository
 
 
 @pytest.mark.parametrize("lang,source", [
@@ -189,3 +190,20 @@ def test_plan_tamper_rejected_before_destination_creation(tmp_path):
     bad = replace(plan, commits=(commit, *plan.commits[1:]))
     with pytest.raises(ReplayError): reconstruct(bad, store, tmp_path / "repo")
     assert not (tmp_path / "repo").exists()
+
+
+def test_exports_include_history_and_a_cloneable_bundle(tmp_path):
+    from zipfile import ZipFile
+    root, store, source = fixture(tmp_path)
+    plan = plan_for(source, store)
+    reconstruct(plan, store, tmp_path / "repo")
+    report = export_repository(plan, store, tmp_path / "repo", tmp_path / "exports", "fixture")
+    assert report["target"] == source.tree_hash
+    with ZipFile(tmp_path / "exports/fixture-reconstructed-repository.zip") as archive:
+        assert "fixture-reconstructed/.git/HEAD" in archive.namelist()
+        assert any("/.git/objects/" in p for p in archive.namelist())
+    Git().run(tmp_path, ["clone", "-q", str(tmp_path / "exports/fixture-reconstructed.bundle"), str(tmp_path / "clone")])
+    assert store.scan(tmp_path / "clone").tree_hash == source.tree_hash
+    (tmp_path / "repo/README.md").write_text("drift")
+    with pytest.raises(ReplayError, match="drifted"):
+        export_repository(plan, store, tmp_path / "repo", tmp_path / "bad-exports")

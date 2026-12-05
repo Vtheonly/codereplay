@@ -205,5 +205,6 @@ def graph_dot(graph: Graph) -> str:
     for path in graph.files:
         lines.append(f"  {json.dumps(path)};")
     for edge in graph.dependencies:
-        lines.append(f"  {json.dumps(edge['source'])} -> {json.dumps(edge['target'])};")
+        style = "" if edge.get("resolved", True) else " [style=dashed]"
+        lines.append(f"  {json.dumps(edge['source'])} -> {json.dumps(edge['target'])}{style};")
     return "\n".join([*lines, "}", ""])

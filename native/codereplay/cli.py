@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .analysis import Graph, build_graph, graph_dot
 from .files import Store, extract_zip, save_json
+from .exports import export_repository
 from .history import Git, import_messages, make_plan, message_request, reconstruct
 from .models import Plan, ReplayError
 from .transforms import transform
@@ -61,6 +62,11 @@ def main(argv=None) -> int:
     verify = sub.add_parser("validate")
     verify.add_argument("snapshot")
     verify.add_argument("--out", required=True, type=Path)
+    export_repo = sub.add_parser("export")
+    export_repo.add_argument("plan", type=Path)
+    export_repo.add_argument("repository", type=Path)
+    export_repo.add_argument("destination", type=Path)
+    export_repo.add_argument("--name", default="project")
     args = parser.parse_args(argv)
     store = Store(args.store)
     try:
@@ -99,6 +105,8 @@ def main(argv=None) -> int:
                                  identity=load(args.identity) if args.identity else None, resume=args.resume)
             save_json(args.report, result)
             result = {"verified": result["verified"], "head": result["head"], "commits": len(result["commits"])}
+        elif args.command == "export":
+            result = export_repository(Plan.from_dict(load(args.plan)), store, args.repository, args.destination, args.name)
         elif args.command == "validate":
             result = validate_snapshot(store.load_snapshot(args.snapshot), store)
             save_json(args.out, result)

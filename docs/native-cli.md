@@ -15,6 +15,7 @@ codereplay-native --store ../work/store messages-export ../work/plan.json --out 
 codereplay-native --store ../work/store messages-import ../work/plan.json ../work/messages-response.json --out ../work/approved.json
 codereplay-native --store ../work/store reconstruct ../work/approved.json ../work/reconstructed --report ../work/proof.json
 codereplay-native --store ../work/store validate TARGET_HASH --out ../work/syntax.json
+codereplay-native --store ../work/store export ../work/approved.json ../work/reconstructed ../work/exports --name project
 ```
 
 The transform request contains `source` (the exact source tree hash), and optional

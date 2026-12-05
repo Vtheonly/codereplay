@@ -23,3 +23,10 @@ jobs:
           PYTHONPATH: src
       - run: npm ci --no-audit --no-fund
       - run: npm run build && npm test
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t codereplay-native .
+      - run: docker run --rm codereplay-native --help
+      - run: docker run --rm --entrypoint python3 codereplay-native -c "import shutil; assert all(shutil.which(x) for x in ('git','gcc','g++','clangd','javac','node','bash','shellcheck','cmake','make'))"

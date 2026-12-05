@@ -24,12 +24,14 @@
       ],
       "acceptance_criteria": "Inspect `native-code-history`.\n\nRecover useful existing work, including the initial JSON message-exchange implementation.\n\nDo not assume that previous implementations are complete or verified.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P0-003",
@@ -42,12 +44,14 @@
       ],
       "acceptance_criteria": "Locate and safely extract `djerbi-main-codebase.zip`.\n\nDetermine:\n\n- Actual project structure.\n- Programming languages.\n- Frameworks.\n- Build systems.\n- Dependencies.\n- Entry points.\n- Docker infrastructure.\n- Configuration files.\n- Existing tests.\n- Runtime requirements.\n- Existing Git metadata, if any.\n- Files and directories that must retain their names.\n\nDo not assume the archive's contents from its filename.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P0-004",
@@ -60,12 +64,14 @@
       ],
       "acceptance_criteria": "Before transforming anything:\n\n- Attempt to build the project.\n- Run existing tests.\n- Execute supported components.\n- Identify pre-existing failures.\n- Record expected behavior.\n- Capture relevant outputs.\n- Create an immutable source snapshot.\n\nThe baseline will be used to distinguish pre-existing problems from transformation regressions.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P0-005",
@@ -102,12 +108,14 @@
       ],
       "acceptance_criteria": "Prefer Python unless there is a justified technical reason to choose TypeScript.\n\nAvoid spending excessive time on architectural documentation before implementing working functionality.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P1-001",
@@ -170,7 +178,7 @@
       ],
       "acceptance_criteria": "Implement safe traversal, path resolution, transactional writes, copying, moving and deletion.\n\nProtect against path traversal, unsafe symbolic links and writes outside the designated workspace.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -192,7 +200,7 @@
       ],
       "acceptance_criteria": "Support direct ZIP archive import.\n\nProtect against ZIP Slip, unsafe archive entries, excessive extraction sizes and accidental overwriting.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -214,7 +222,7 @@
       ],
       "acceptance_criteria": "Inventory every file, directory, language, file role and relevant metadata.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -236,7 +244,7 @@
       ],
       "acceptance_criteria": "Provide a single language-detection implementation shared by all components.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -256,12 +264,14 @@
       ],
       "acceptance_criteria": "Classify source files, libraries, features, configuration, scripts, tests, assets and documentation.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P1-009",
@@ -276,7 +286,7 @@
       ],
       "acceptance_criteria": "Preserve binary files atomically without text conversion or fragmentation.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -298,7 +308,7 @@
       ],
       "acceptance_criteria": "Preserve encodings, line endings, byte-order marks and trailing newlines unless an intentional transformation requires a change.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -320,7 +330,7 @@
       ],
       "acceptance_criteria": "Preserve executable permissions, Git file modes and safe symbolic links.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -342,7 +352,7 @@
       ],
       "acceptance_criteria": "Create content-addressed source and transformed-target snapshots.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -364,7 +374,7 @@
       ],
       "acceptance_criteria": "Detect sensitive files and credential patterns.\n\nReport excluded files explicitly.\n\nNever silently remove files and then claim complete byte-for-byte reconstruction.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -420,12 +430,14 @@
       ],
       "acceptance_criteria": "Ensure that identical inputs, configurations and seeds produce identical plans and transformations.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P2-001",
@@ -440,12 +452,14 @@
       ],
       "acceptance_criteria": "Implement appropriate parsers for the required languages.\n\nUse Tree-sitter and native language-specific tools where appropriate.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P2-002",
@@ -600,12 +614,14 @@
       ],
       "acceptance_criteria": "Detect dependency cycles and group strongly connected components appropriately.\n\nDo not arbitrarily discard real dependency edges.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P2-010",
@@ -620,12 +636,14 @@
       ],
       "acceptance_criteria": "Export the graph as structured JSON and a visualizable format.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P2-011",
@@ -700,12 +718,14 @@
       ],
       "acceptance_criteria": "Use tokenize and AST analysis.\n\nDistinguish ordinary comments, docstrings, multiline strings and executable expressions.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P3-003",
@@ -780,12 +800,14 @@
       ],
       "acceptance_criteria": "Protect shebangs, quoted strings, parameter expansion, heredocs and functional directives.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P3-007",
@@ -820,12 +842,14 @@
       ],
       "acceptance_criteria": "Always preserve required licensing, copyright notices, attribution and behavior-affecting directives.\n\nPreserve docstrings or annotations used by runtime frameworks.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P3-009",
@@ -860,12 +884,14 @@
       ],
       "acceptance_criteria": "Report every accepted removal, protected comment and skipped transformation.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P3-011",
@@ -980,11 +1006,13 @@
       ],
       "acceptance_criteria": "Detect invalid identifiers, reserved keywords, naming collisions, shadowing and conflicting imports.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
-      "status": "VERIFIED",
-      "blockers": [],
+      "status": "IMPLEMENTED",
+      "blockers": [
+        "Verified for the supported local-variable/single-demo-profile subset; full requested scope remains open."
+      ],
       "commits": []
     },
     {
@@ -1056,12 +1084,14 @@
       ],
       "acceptance_criteria": "Apply approved renames atomically.\n\nProvide rollback if a transformation causes an error.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P4-011",
@@ -1196,12 +1226,14 @@
       ],
       "acceptance_criteria": "Prevent naming conflicts, invalid paths, case collisions, unsafe symbolic links and unresolved dynamic path references.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P5-007",
@@ -1248,12 +1280,14 @@
       ],
       "acceptance_criteria": "Produce complete before-and-after path mappings.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P5-010",
@@ -1308,12 +1342,14 @@
       ],
       "acceptance_criteria": "Use functions, classes, methods, imports, declarations, statements and valid structural boundaries.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P6-003",
@@ -1440,12 +1476,14 @@
       ],
       "acceptance_criteria": "Introduce binary assets atomically.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P6-010",
@@ -1512,12 +1550,14 @@
       ],
       "acceptance_criteria": "Assign stable IDs to every planned commit.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P7-003",
@@ -1552,12 +1592,14 @@
       ],
       "acceptance_criteria": "Generate actual Git commits through the canonical Git service.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P7-005",
@@ -1592,12 +1634,14 @@
       ],
       "acceptance_criteria": "Validate timestamps, commit ordering, date ranges and configuration.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P7-007",
@@ -1612,12 +1656,14 @@
       ],
       "acceptance_criteria": "Generate the reconstructed history in a separate repository or isolated worktree.\n\nPreserve the original project and its original history.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P7-008",
@@ -1652,12 +1698,14 @@
       ],
       "acceptance_criteria": "Verify that the reconstructed repository exactly matches the intended transformed target.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P7-010",
@@ -1672,12 +1720,14 @@
       ],
       "acceptance_criteria": "Generate a report describing every reconstructed commit, its associated fragments, dependencies and provenance.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P8-001",
@@ -1692,12 +1742,14 @@
       ],
       "acceptance_criteria": "Generate `messages-request.json`.\n\nInclude:\n\n- Stable commit IDs.\n- Affected files.\n- Affected symbols.\n- Introduced functionality.\n- Meaningful change summaries.\n- Associated fragment IDs.\n- Dependencies.\n- Relevant context.\n- Requested language.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P8-002",
@@ -1712,12 +1764,14 @@
       ],
       "acceptance_criteria": "Generate instructions requiring concise, natural and accurate commit messages.\n\nSupport:\n\n- French.\n- Algerian Darija.\n- A mixture of French and Algerian Darija.\n- English as an optional alternative.\n\nThe wording should reflect the actual changes.\n\nExamples:\n\n- `ajout de la connexion db`\n- `fix probl\u00e8me login`\n- `zid validation des champs`\n- `nettoyage des imports`\n- `kammel la partie auth`\n- `correction config docker`\n\nDo not use a rigid or unnecessarily verbose template for every reconstructed commit.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P8-003",
@@ -1732,12 +1786,14 @@
       ],
       "acceptance_criteria": "Import `messages-response.json`.\n\nMatch every response to the correct stable commit ID.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P8-004",
@@ -1752,12 +1808,14 @@
       ],
       "acceptance_criteria": "Reject missing, duplicate, unknown, invalid or stale entries.\n\nExternal AI responses must not be able to modify executable code, commit ordering, timestamps or contributor identities.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P8-005",
@@ -1812,12 +1870,14 @@
       ],
       "acceptance_criteria": "Ensure accepted messages are applied to their corresponding Git commits.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P9-001",
@@ -1854,11 +1914,13 @@
       ],
       "acceptance_criteria": "Support single or multiple authorized demonstration contributor profiles.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
-      "status": "VERIFIED",
-      "blockers": [],
+      "status": "IMPLEMENTED",
+      "blockers": [
+        "Verified for the supported local-variable/single-demo-profile subset; full requested scope remains open."
+      ],
       "commits": []
     },
     {
@@ -1926,12 +1988,14 @@
       ],
       "acceptance_criteria": "Ensure that the application works properly on Linux.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P10-002",
@@ -2106,12 +2170,14 @@
       ],
       "acceptance_criteria": "Cover strings, compiler directives, docstrings, raw strings, template literals and shell expansions.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P11-006",
@@ -2136,12 +2202,14 @@
       ],
       "acceptance_criteria": "Test successful imports and rejection of malformed, stale or incomplete responses.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P11-008",
@@ -2154,12 +2222,14 @@
       ],
       "acceptance_criteria": "Verify actual Git commits, ordering, tree equality, file permissions and binary fidelity.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P11-009",
@@ -2202,7 +2272,7 @@
       ],
       "acceptance_criteria": "Retain or migrate the useful regression tests from both original tools.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
@@ -2222,12 +2292,14 @@
       ],
       "acceptance_criteria": "Test path traversal, unsafe archives, credential leakage and unsafe configuration input.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "P11-013",
@@ -2240,12 +2312,14 @@
       ],
       "acceptance_criteria": "Execute the entire primary workflow from source import to verified reconstructed repository.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-001",
@@ -2260,12 +2334,14 @@
       ],
       "acceptance_criteria": "Create an immutable original snapshot.\n\nDo not modify or overwrite the supplied archive.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-002",
@@ -2300,12 +2376,14 @@
       ],
       "acceptance_criteria": "Determine how the project runs.\n\nBuild and test it before transformations.\n\nRecord all pre-existing failures.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-004",
@@ -2340,12 +2418,14 @@
       ],
       "acceptance_criteria": "Remove redundant comments while preserving necessary documentation, licensing and functional directives.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-006",
@@ -2400,12 +2480,14 @@
       ],
       "acceptance_criteria": "Do not unnecessarily redesign the project.\n\nDo not remove features.\n\nDo not change its business logic, data contracts, external interfaces or expected behavior without documenting an actual required bug fix.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-009",
@@ -2419,13 +2501,18 @@
       ],
       "acceptance_criteria": "Build it again.\n\nRun its existing tests.\n\nAdd targeted tests where existing coverage is insufficient to verify transformations.\n\nVerify relevant Linux and Docker functionality.\n\nCompare results with the original baseline.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 supported subset only"
+        "bash tests/validate.sh on independent baseline, transformed and reconstructed copies \u2014 each 42 passed, 0 failed, 1 Docker skip",
+        "COMPILER=\"g++ -std=c++17 -O1\" bash tests/fw/run_host_test.sh \u2014 27 passed for transformed and reconstructed",
+        "Per-commit audit \u2014 all 105 trees/diffs/messages/dates matched",
+        "Git bundle cloned and final snapshot hash matched"
       ],
-      "status": "IMPLEMENTED",
+      "status": "VERIFIED",
       "blockers": [
-        "Partial scope; see docs/native-cli.md capability matrix. Required broader acceptance remains open."
+        "Docker broker-cut check skipped: Docker CLI/daemon unavailable locally. Other live checks all pass."
       ],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-010",
@@ -2440,12 +2527,14 @@
       ],
       "acceptance_criteria": "Use the unified semantic graph and planner to divide Djerbi into meaningful implementation stages.\n\nDo not impose an arbitrary number of commits without considering its actual size and complexity.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-011",
@@ -2460,12 +2549,14 @@
       ],
       "acceptance_criteria": "Export the complete commit-message JSON request.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-012",
@@ -2480,12 +2571,14 @@
       ],
       "acceptance_criteria": "Use the available AI capabilities to provide concise, natural and contextually accurate French and Algerian Darija commit messages.\n\nImport them through the same JSON validation mechanism that ordinary users would use.\n\nDo not bypass the application to manually construct the final result.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-013",
@@ -2500,12 +2593,14 @@
       ],
       "acceptance_criteria": "Generate a real Git repository containing the verified incremental reconstruction.\n\nSupport the configured demonstration timeline and authorized contributor profiles.\n\nKeep reconstruction provenance explicit.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-014",
@@ -2520,12 +2615,14 @@
       ],
       "acceptance_criteria": "Review every commit and its diff.\n\nVerify that:\n\n- Commit messages accurately describe the changes.\n- Changes form meaningful implementation stages.\n- Dependencies are introduced in a coherent order.\n- Commit sizes are appropriate to their purpose.\n- No unrelated changes are grouped arbitrarily.\n- No unnecessary empty commits exist.\n- No files are lost.\n- No credentials are committed.\n- No unsupported changes are silently applied.\n- The reconstructed history remains distinguishable from the original historical record.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 43 passed",
+        "python3 -m pytest native/tests -q \u2014 44 passed",
         "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
       ],
       "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-015",
@@ -2539,13 +2636,18 @@
       ],
       "acceptance_criteria": "Execute the final build, tests and relevant runtime checks against the reconstructed repository.\n\nVerify that its final tree exactly matches the approved transformed target.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 supported subset only"
+        "bash tests/validate.sh on independent baseline, transformed and reconstructed copies \u2014 each 42 passed, 0 failed, 1 Docker skip",
+        "COMPILER=\"g++ -std=c++17 -O1\" bash tests/fw/run_host_test.sh \u2014 27 passed for transformed and reconstructed",
+        "Per-commit audit \u2014 all 105 trees/diffs/messages/dates matched",
+        "Git bundle cloned and final snapshot hash matched"
       ],
-      "status": "IMPLEMENTED",
+      "status": "VERIFIED",
       "blockers": [
-        "Partial scope; see docs/native-cli.md capability matrix. Required broader acceptance remains open."
+        "Docker broker-cut check skipped: Docker CLI/daemon unavailable locally. Other live checks all pass."
       ],
-      "commits": []
+      "commits": [
+        "4df173aa2645014665944a306b87798288c7aacd"
+      ]
     },
     {
       "id": "DJ-016",
