@@ -40,6 +40,33 @@ repository from an empty state to its current form.
   and absolute paths.
 - **Seeded determinism** — a single `--seed` makes every run reproducible
   (timeline, message selection, chunk grouping, refactor rolls).
+- **State-aware reconstruction (new)** — the default planner no longer
+  only appends content. It emits reversible transformation pairs
+  (identifier renames, scaffold add/remove, constant centralisation,
+  code movement, scratch-file extraction, file renames) that demonstrate
+  real development operations while the reconstruction stays
+  **byte-for-byte identical** to the original source.
+- **Exact commit counts (new)** — request 86 commits and get exactly 86
+  meaningful commits (multi-file commits, dependency-aware grouping,
+  blank-line-respecting chunk splits); when a count cannot be satisfied
+  without empty filler commits, the plan explains the limitation.
+- **Byte-faithful execution (new)** — CRLF line endings, missing
+  trailing newlines, mixed-ending files, executable bits and arbitrary
+  non-UTF-8 bytes are preserved exactly; per-commit and final
+  verification compare the working tree against the planner's virtual
+  state machine and the immutable source snapshot, and a mismatch fails
+  the run naming the offending commit.
+- **Scope-aware renaming (new)** — identifier renames go through a
+  tokenizer/lexer (Python `tokenize`, string/comment-skipping lexer for
+  C-family), so strings and comments are never rewritten.
+- **External-AI workflow (new)** — export the reconstruction plan
+  (`commits.json`), the extracted comment catalog (`comments.json`) and
+  the symbol catalog (`symbols.json`), let any external AI (e.g. Google
+  AI Studio) propose commit messages, comment revisions and renames,
+  then import, preview, approve and apply the results with full
+  validation (stable ids, content hashes, protected comments, collision
+  detection, code-integrity checks). Partial responses merge
+  incrementally. See `docs/AI-STUDIO-WORKFLOW.md`.
 - **Clean architecture** — every concern lives behind an interface, so any
   component (scanner, chunker, orderer, safety filter, message generator,
   timeline generator, git executor) can be swapped without touching the others.
@@ -58,6 +85,8 @@ pip install -e .
 
 ## Usage
 
+### One-shot reconstruction
+
 ```bash
 python -m git_history_maker \
     --source ./examples/sample_codebase \
@@ -65,6 +94,28 @@ python -m git_history_maker \
     --start-days-ago 60 \
     --commits 40
 ```
+
+The run ends with a byte-exact verification against the source snapshot
+(content, paths, permissions, line endings, no missing/unexpected
+files) — a mismatch fails the run.
+
+### External-AI workflow (plan → export → import → approve → apply)
+
+```bash
+git-history-maker plan    --source SRC --target TGT --commits 86
+git-history-maker export  --target TGT --what all --out ./ai-studio
+# ... upload commits.json / comments.json / symbols.json + codebase.txt to
+#     Google AI Studio, download the response JSON files ...
+git-history-maker import  --target TGT commit_messages.json
+git-history-maker import  --target TGT comment_revisions.json
+git-history-maker preview --target TGT
+git-history-maker approve --target TGT --all
+git-history-maker apply   --source SRC --target TGT
+```
+
+See `docs/AI-STUDIO-WORKFLOW.md` (the full manual workflow),
+`docs/CLI.md` (command reference) and `docs/STATE-AWARE-PLANNER.md`
+(how byte-exact state-aware reconstruction works).
 
 ### Key options
 
