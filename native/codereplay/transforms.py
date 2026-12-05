@@ -65,11 +65,7 @@ def comment_cleanup(data: bytes, lang: str, enc: str, mode: str) -> tuple[bytes,
         if remove:
             edits.append((start, end))
     for start, end in reversed(edits):
-        if isinstance(text, bytes):
-            replacement = bytes(b if b in {10, 13} else 32 for b in text[start:end])
-        else:
-            replacement = "".join(c if c in "\r\n" else " " for c in text[start:end])
-        text = text[:start] + replacement + text[end:]
+        text = _cut_comment(text, start, end)
     result = text.encode(enc) if isinstance(text, str) else text
     if lang == "python":
         if ast.dump(ast.parse(data.decode(enc))) != ast.dump(ast.parse(result.decode(enc))):
@@ -77,6 +73,37 @@ def comment_cleanup(data: bytes, lang: str, enc: str, mode: str) -> tuple[bytes,
     elif edits and parse(lang, result).root_node.has_error:
         raise ReplayError("Comment cleanup introduced a syntax error")
     return result, report
+
+
+def _cut_comment(text, start, end):
+    """Remove one comment span without leaving whitespace debris.
+
+    A comment that owns its whole line disappears with the line itself; a
+    trailing comment takes the whitespace before it; a comment inside code
+    collapses to a single separating space. Newlines are preserved for the
+    lines that keep code.
+    """
+    if isinstance(text, str):
+        newline, space = "\n", " "
+    else:
+        newline, space = b"\n", b" "
+    line_start = text.rfind(newline, 0, start) + 1
+    line_end = text.find(newline, end)
+    has_newline = line_end != -1
+    if not has_newline:
+        line_end = len(text)
+    before = text[line_start:start]
+    after = text[end:line_end]
+    if not before.strip() and not after.strip():
+        return text[:line_start] + text[line_end + 1:]
+    if not after.strip():
+        kept = before.rstrip()
+        return (text[:line_start] + kept + newline + text[line_end + 1:]
+                if has_newline else text[:line_start] + kept)
+    if not before.strip():
+        return text[:start] + text[end:]
+    return text[:start].rstrip() + space + text[end:].lstrip()
+
 
 
 
@@ -125,6 +152,12 @@ def transform(source: Snapshot, store: Store, destination: Path, spec: dict) -> 
                 raise ReplayError("Unsupported removal target")
             report["removals"].append(item)
             record_stage("cleanup", item["reason"])
+        for item in spec.get("renames", []):
+            # Line and column positions are authored against the pristine
+            # source tree, so semantic renames run before any operation that
+            # can shift line numbers (comment cleanup, edits).
+            report["symbols"].extend(rename_symbol(root, **item))
+            record_stage("symbol_rename", f"Rename {report['symbols'][-1]['old_name']} to {item['new_name']}")
         for policy in spec.get("comments", []):
             prefix = policy.get("prefix", "")
             if prefix:
@@ -138,9 +171,6 @@ def transform(source: Snapshot, store: Store, destination: Path, spec: dict) -> 
                             atomic_write(file, data, file.stat().st_mode & 0o777)
                         report["comments"].extend({"path": entry.path, **r} for r in records)
             record_stage("comments", f"Remove redundant comments in {prefix or 'the project'}")
-        for item in spec.get("renames", []):
-            report["symbols"].extend(rename_symbol(root, **item))
-            record_stage("symbol_rename", f"Rename {report['symbols'][-1]['old_name']} to {item['new_name']}")
         for item in spec.get("paths", []):
             report["paths"].extend(rename_path(root, item["old"], item["new"], store,
                 review_references=item.get("review_references",False),reviewed_references=item.get("reviewed_references")))
