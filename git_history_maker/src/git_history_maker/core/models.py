@@ -86,14 +86,33 @@ class FileRole(str, Enum):
 
 
 class OperationType(str, Enum):
-    """Kind of filesystem mutation an :class:`Operation` performs."""
+    """Kind of filesystem mutation an :class:`Operation` performs.
 
+    The taxonomy is split in two tiers:
+
+    * Tier 1 (``CREATE_FILE`` .. ``DELETE_LINES``) — the original,
+      append-oriented operations kept for backward compatibility.
+    * Tier 2 (``INSERT_BLOCK`` .. ``RESTORE_CONTENT``) — the state-aware
+      operations introduced by the state-aware planner. They carry
+      preconditions (``old_lines``) and support byte-faithful
+      transformations of already-built files.
+    """
+
+    # Tier 1 — legacy, append-oriented
     CREATE_FILE = "create_file"
     CREATE_BINARY_FILE = "create_binary_file"
     ADD_CHUNK = "add_chunk"
     MODIFY_LINE = "modify_line"
     RENAME_VARIABLE = "rename_variable"
     DELETE_LINES = "delete_lines"
+    # Tier 2 — state-aware
+    INSERT_BLOCK = "insert_block"
+    REPLACE_BLOCK = "replace_block"
+    DELETE_FILE = "delete_file"
+    RENAME_FILE = "rename_file"
+    MOVE_CODE = "move_code"
+    MODIFY_COMMENT = "modify_comment"
+    RESTORE_CONTENT = "restore_content"
 
 
 # ---------------------------------------------------------------------- #
@@ -230,6 +249,10 @@ class Operation:
     Concrete subclasses live below. They are intentionally minimal: they
     carry only the data needed by :class:`execution.OperationExecutor` to
     apply the change. The planner never instantiates ``Operation`` itself.
+
+    Every subclass also implements :meth:`to_dict` / :meth:`from_dict` so a
+    full plan can be serialized to JSON (``commits.json``) and parsed back
+    losslessly for the external-AI workflow.
     """
 
     type: OperationType
@@ -240,6 +263,38 @@ class Operation:
 
         raise NotImplementedError
 
+    def to_dict(self) -> dict:
+        """Return a JSON-serializable dict describing this operation."""
+
+        raise NotImplementedError
+
+    @staticmethod
+    def from_dict(data: dict) -> "Operation":
+        """Rebuild an operation from its :meth:`to_dict` representation."""
+
+        kind = data.get("type")
+        try:
+            op_type = OperationType(kind)
+        except ValueError as exc:
+            raise ValueError(f"Unknown operation type: {kind!r}") from exc
+        cls = _OP_CLASSES.get(op_type)
+        if cls is None:
+            raise ValueError(f"No class registered for operation type: {kind!r}")
+        payload = {k: v for k, v in data.items() if k != "type"}
+        # Tuple fields arrive as lists from JSON.
+        import dataclasses as _dc
+
+        hints = {f.name for f in _dc.fields(cls)}
+        for tuple_field in ("lines", "old_lines"):
+            if tuple_field in payload and isinstance(payload[tuple_field], list):
+                payload[tuple_field] = tuple(payload[tuple_field])
+        unknown = set(payload) - hints
+        if unknown:
+            raise ValueError(
+                f"Unknown fields for {kind!r}: {sorted(unknown)}"
+            )
+        return cls(**payload)  # type: ignore[arg-type]
+
 
 @dataclass(frozen=True)
 class CreateFile(Operation):
@@ -248,10 +303,20 @@ class CreateFile(Operation):
     type: OperationType = field(default=OperationType.CREATE_FILE, init=False)
     content: str = ""
     comment_header: Optional[str] = None
+    executable: bool = False  # preserve the source's executable bit
 
     def describe(self) -> str:
         line_count = 0 if not self.content else self.content.count("\n") + 1
         return f"create file {self.target_path} ({line_count} lines)"
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "content": self.content,
+            "comment_header": self.comment_header,
+            "executable": self.executable,
+        }
 
 
 @dataclass(frozen=True)
@@ -268,6 +333,7 @@ class CreateBinaryFile(Operation):
     type: OperationType = field(default=OperationType.CREATE_BINARY_FILE, init=False)
     source_absolute_path: str = ""
     size_bytes: int = 0
+    executable: bool = False
 
     def describe(self) -> str:
         return (
@@ -275,16 +341,46 @@ class CreateBinaryFile(Operation):
             f"({self.size_bytes} bytes from {self.source_absolute_path})"
         )
 
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "size_bytes": self.size_bytes,
+            "executable": self.executable,
+            # NOTE: source_absolute_path is intentionally NOT exported —
+            # it is machine-specific. The session snapshot carries the
+            # file's content hash instead.
+        }
+
 
 @dataclass(frozen=True)
 class AddChunk(Operation):
-    """Append a chunk of lines to an existing file."""
+    """Append a chunk of lines to an existing file.
+
+    ``lines`` carry no line endings; ``newline`` is the line ending used
+    to materialize them (``"\n"`` or ``"\r\n"``). ``trailing_newline``
+    records whether the file content ends with a final line ending after
+    this append; the executor honours it so a source file without a
+    trailing newline is reconstructed byte-for-byte (the legacy behaviour
+    forced a trailing newline, silently corrupting such files).
+    """
 
     type: OperationType = field(default=OperationType.ADD_CHUNK, init=False)
     lines: tuple[str, ...] = field(default_factory=tuple)
+    newline: str = "\n"
+    trailing_newline: bool = True
 
     def describe(self) -> str:
         return f"add {len(self.lines)} lines to {self.target_path}"
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "lines": list(self.lines),
+            "newline": self.newline,
+            "trailing_newline": self.trailing_newline,
+        }
 
 
 @dataclass(frozen=True)
@@ -297,6 +393,14 @@ class ModifyLine(Operation):
 
     def describe(self) -> str:
         return f"modify line {self.line_number} of {self.target_path}"
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "line_number": self.line_number,
+            "new_content": self.new_content,
+        }
 
 
 @dataclass(frozen=True)
@@ -314,6 +418,14 @@ class RenameVariable(Operation):
     def describe(self) -> str:
         return f"rename {self.old_name!r} -> {self.new_name!r} in {self.target_path}"
 
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "old_name": self.old_name,
+            "new_name": self.new_name,
+        }
+
 
 @dataclass(frozen=True)
 class DeleteLines(Operation):
@@ -325,6 +437,231 @@ class DeleteLines(Operation):
 
     def describe(self) -> str:
         return f"delete lines [{self.start_line}, {self.end_line}) in {self.target_path}"
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "start_line": self.start_line,
+            "end_line": self.end_line,
+        }
+
+
+# ---------------------------------------------------------------------- #
+# State-aware operations (tier 2)
+# ---------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class InsertBlock(Operation):
+    """Insert a block of lines *before* 1-indexed ``line_number``.
+
+    ``line_number`` beyond the current line count appends at the end.
+    ``lines`` carry no line endings; ``newline`` is the line ending to use
+    when materializing them (``"\n"`` or ``"\r\n"``). ``trailing_newline``
+    records whether the resulting file ends with a newline when the block
+    lands at end-of-file.
+    """
+
+    type: OperationType = field(default=OperationType.INSERT_BLOCK, init=False)
+    line_number: int = 1
+    lines: tuple[str, ...] = field(default_factory=tuple)
+    newline: str = "\n"
+    trailing_newline: bool = True
+
+    def describe(self) -> str:
+        return f"insert {len(self.lines)} lines at line {self.line_number} of {self.target_path}"
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "line_number": self.line_number,
+            "lines": list(self.lines),
+            "newline": self.newline,
+            "trailing_newline": self.trailing_newline,
+        }
+
+
+@dataclass(frozen=True)
+class ReplaceBlock(Operation):
+    """Replace the inclusive 1-indexed range ``[start_line, end_line]``.
+
+    ``old_lines`` is the *precondition*: the executor refuses the operation
+    when the current lines of the range do not match it (ignoring line
+    endings), which makes every replacement verifiable and reversible.
+    """
+
+    type: OperationType = field(default=OperationType.REPLACE_BLOCK, init=False)
+    start_line: int = 1
+    end_line: int = 1
+    lines: tuple[str, ...] = field(default_factory=tuple)  # new content
+    old_lines: tuple[str, ...] = field(default_factory=tuple)  # precondition
+    newline: str = "\n"
+    trailing_newline: bool = True
+
+    def describe(self) -> str:
+        return (
+            f"replace lines {self.start_line}-{self.end_line} of "
+            f"{self.target_path} ({len(self.lines)} new lines)"
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "start_line": self.start_line,
+            "end_line": self.end_line,
+            "lines": list(self.lines),
+            "old_lines": list(self.old_lines),
+            "newline": self.newline,
+            "trailing_newline": self.trailing_newline,
+        }
+
+
+@dataclass(frozen=True)
+class DeleteFile(Operation):
+    """Delete an existing file."""
+
+    type: OperationType = field(default=OperationType.DELETE_FILE, init=False)
+
+    def describe(self) -> str:
+        return f"delete file {self.target_path}"
+
+    def to_dict(self) -> dict:
+        return {"type": self.type.value, "target_path": self.target_path}
+
+
+@dataclass(frozen=True)
+class RenameFile(Operation):
+    """Rename (move) a file from ``target_path`` to ``new_path``."""
+
+    type: OperationType = field(default=OperationType.RENAME_FILE, init=False)
+    new_path: str = ""
+
+    def describe(self) -> str:
+        return f"rename file {self.target_path} -> {self.new_path}"
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "new_path": self.new_path,
+        }
+
+
+@dataclass(frozen=True)
+class MoveCode(Operation):
+    """Move the inclusive line range from one file to another.
+
+    Semantics (verified by the state machine at plan time):
+
+    1. The block ``[start_line, end_line]`` is removed from
+       ``target_path``.
+    2. The block is inserted before ``dest_line`` of ``dest_path``
+       (positions are computed *after* the removal when the source and
+       destination are the same file).
+    """
+
+    type: OperationType = field(default=OperationType.MOVE_CODE, init=False)
+    start_line: int = 1
+    end_line: int = 1
+    dest_path: str = ""
+    dest_line: int = 1
+    lines: tuple[str, ...] = field(default_factory=tuple)  # precondition
+
+    def describe(self) -> str:
+        return (
+            f"move lines {self.start_line}-{self.end_line} of "
+            f"{self.target_path} to line {self.dest_line} of {self.dest_path or self.target_path}"
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "start_line": self.start_line,
+            "end_line": self.end_line,
+            "dest_path": self.dest_path,
+            "dest_line": self.dest_line,
+            "lines": list(self.lines),
+        }
+
+
+@dataclass(frozen=True)
+class ModifyComment(Operation):
+    """Replace a comment's text with new text, preserving indentation.
+
+    ``old_text`` is the exact original comment text (without indentation);
+    the executor refuses the operation if the located range does not match
+    it byte-for-byte. Used by the AI-assisted comment-revision workflow.
+    """
+
+    type: OperationType = field(default=OperationType.MODIFY_COMMENT, init=False)
+    start_line: int = 1
+    end_line: int = 1
+    old_text: str = ""
+    new_text: str = ""
+
+    def describe(self) -> str:
+        return (
+            f"revise comment at lines {self.start_line}-{self.end_line} "
+            f"of {self.target_path}"
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "start_line": self.start_line,
+            "end_line": self.end_line,
+            "old_text": self.old_text,
+            "new_text": self.new_text,
+        }
+
+
+@dataclass(frozen=True)
+class RestoreContent(Operation):
+    """Restore a file to an exact, recorded content (byte-for-byte).
+
+    The state-aware planner only emits this operation as the explicit,
+    logged second half of a reversible transformation pair (e.g. "restore
+    the original implementation"), never as a silent catch-all fix.
+    """
+
+    type: OperationType = field(default=OperationType.RESTORE_CONTENT, init=False)
+    content: str = ""
+
+    def describe(self) -> str:
+        line_count = 0 if not self.content else self.content.count("\n") + (
+            0 if self.content.endswith("\n") else 1
+        )
+        return f"restore {self.target_path} to recorded content ({line_count} lines)"
+
+    def to_dict(self) -> dict:
+        return {
+            "type": self.type.value,
+            "target_path": self.target_path,
+            "content": self.content,
+        }
+
+
+# Registry used by :meth:`Operation.from_dict`.
+_OP_CLASSES: dict[OperationType, type] = {
+    OperationType.CREATE_FILE: CreateFile,
+    OperationType.CREATE_BINARY_FILE: CreateBinaryFile,
+    OperationType.ADD_CHUNK: AddChunk,
+    OperationType.MODIFY_LINE: ModifyLine,
+    OperationType.RENAME_VARIABLE: RenameVariable,
+    OperationType.DELETE_LINES: DeleteLines,
+    OperationType.INSERT_BLOCK: InsertBlock,
+    OperationType.REPLACE_BLOCK: ReplaceBlock,
+    OperationType.DELETE_FILE: DeleteFile,
+    OperationType.RENAME_FILE: RenameFile,
+    OperationType.MOVE_CODE: MoveCode,
+    OperationType.MODIFY_COMMENT: ModifyComment,
+    OperationType.RESTORE_CONTENT: RestoreContent,
+}
 
 
 # ---------------------------------------------------------------------- #
@@ -340,12 +677,25 @@ class PlannedCommit:
     conventional-style commit message, and a wall-clock timestamp. The
     execution layer applies the operations in order, stages all changes,
     and creates a single git commit dated at ``timestamp``.
+
+    ``stable_id`` and ``expected_state_hash`` are set by the state-aware
+    planner: the former is a permanent identifier used by the external-AI
+    workflow (``commits.json``), the latter lets the runner verify the
+    working tree after applying the commit and fail loudly on drift.
     """
 
     index: int  # 0-indexed position in the plan
     operations: tuple[Operation, ...]
     message: str
     timestamp: str  # ISO-8601 UTC
+    stable_id: str = ""  # e.g. "commit-001"; empty for legacy plans
+    expected_state_hash: str = ""  # hash over the full file inventory
+
+    @property
+    def position(self) -> int:
+        """1-indexed position in the plan (as exported to JSON)."""
+
+        return self.index + 1
 
     @property
     def operation_count(self) -> int:
@@ -362,11 +712,19 @@ class PlannedCommit:
 
 @dataclass(frozen=True)
 class CommitPlan:
-    """The full, immutable commit plan produced by :class:`planning.CommitPlanner`."""
+    """The full, immutable commit plan produced by :class:`planning.CommitPlanner`.
+
+    ``plan_id`` is a stable content hash (set by the state-aware planner)
+    that ties ``commits.json`` exports, imported AI messages, and session
+    state together. ``target_snapshot`` optionally carries the immutable
+    source-inventory fingerprint used for final-state verification.
+    """
 
     commits: tuple[PlannedCommit, ...]
     source_root: str
     target_root: str
+    plan_id: str = ""
+    notes: tuple[str, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         if not self.commits:
