@@ -869,13 +869,14 @@
       ],
       "acceptance_criteria": "Remove unnecessary whitespace introduced by comment deletion without breaking syntax, indentation, Makefile tabs or significant formatting.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 supported subset only"
+        "python3 -m pytest native/tests -q \u2014 89 passed, 2 skipped",
+        "test_comment_removal_cleans_whitespace_without_leftover_lines covers whole-line, trailing, mid-line and CRLF removal"
       ],
-      "status": "IMPLEMENTED",
-      "blockers": [
-        "Partial scope; see docs/native-cli.md capability matrix. Required broader acceptance remains open."
-      ],
-      "commits": []
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "9788b12b4f8d712c3f42211546fc5c23e696e582"
+      ]
     },
     {
       "id": "P3-010",
