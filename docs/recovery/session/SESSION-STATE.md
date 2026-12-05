@@ -1,3 +1,46 @@
+# Current revision checkpoint — 2026-12-05
+
+The user superseded the 37-commit delivery with an 86-commit / 30-day revision
+and explicitly required removing visible CodeReplay audit trailers from messages.
+Read docs/audits/revision-86.md before the older checkpoint below.
+
+Native tests: 101 passed; legacy Python: 81 passed; TypeScript build +31 passed.
+New canonical Python stages declare interfaces then implement whole bodies.
+Audit metadata can live only in a separate report; plain messages, resume,
+identity migration, fresh-clone auditing and session restore are tested.
+Inline-comment removal now preserves CRLF.
+
+Clean target: fa1d1a88c957554927a7a2432803e84691ab5eb99075ce15d0c18cd4db99fc3b.
+75 files; original input untouched. Removed generated analysis/vendor extraction,
+bytecode, stale evidence and redundant source ZIP before any history generation.
+39 function-definition +48 local-binding renames; 24 shorter file names with
+references updated. Code comments/docstrings removed before planning; shebangs
+remain. Original formal project documents and necessary models remain.
+
+86 commits, 66 modify existing files and 20 introduce file groups, over
+2026-11-06 through 2026-12-05. All authors/committers kherchouche-trururu.
+HEAD 92be4ffc519922355c8374afd420db8771358257. Every message is plain; no
+Reconstruction/CodeReplay/Source-Snapshot/Target-Snapshot/Plan-Step block.
+Full live suite: 42/0/1 Docker skip, firmware 27/27, plus 16 entry-point/diagram
+checks. All intermediate trees and distinct Python states verified.
+
+PUBLISHED SAFELY to revision-86 at
+https://github.com/kherchouche-trururu/Ecobuilding-ai-iot/tree/revision-86.
+Main remains the prior 37-commit version at 4e92a04b8bdea0c5f92fefb67ab5fd3d588fd4cc.
+Automatic approval review REJECTED deleting/replacing public main because that
+specific destructive action lacked explicit authorization. The rejected script
+made no ref changes. Do not retry main deletion/replacement or default-branch
+changes until the user explicitly approves replacing main with revision-86.
+Do not work around the rejection. The safe separate-branch publication succeeded.
+Temporary GitHub token/askpass files are removed after publication.
+
+Workspace work86/ contains the target, store, plan, reports and complete repo;
+remote-proof/ is an independent public clone of revision-86. Tool changes belong
+on native-code-history only; target code/credentials never belong on that branch.
+Broader tool parity remains open. The older state below is historical.
+
+---
+
 # Session state — 2026-12-05 (recovered and regenerated)
 
 Work branch: native-code-history; recovered remote HEAD 4cb8ff5.

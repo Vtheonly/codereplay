@@ -40,6 +40,9 @@ class Sessions:
         record = {"version": 1, "plan": plan.to_dict(), "fingerprint": plan.fingerprint,
                   "repository": str(repository.resolve()), "identity": identity,
                   "head": git.inspect(repository)["head"]}
+        proof_path = repository / ".git/codereplay-provenance.json"
+        if proof_path.is_file():
+            record["message_metadata"] = json.loads(proof_path.read_bytes()).get("message_metadata", "trailers")
         identifier = "session-" + digest(record)[:24]
         path = self.path(identifier)
         save_json(path, record)
@@ -61,7 +64,8 @@ class Sessions:
         plan = Plan.from_dict(record["plan"])
         if plan.fingerprint != record["fingerprint"] or identifier != "session-" + digest(record)[:24]:
             raise ReplayError("Session checkpoint was modified")
-        result = reconstruct(plan, self.store, destination, identity=record["identity"])
+        result = reconstruct(plan, self.store, destination, identity=record["identity"],
+                             message_metadata=record.get("message_metadata"))
         if result["head"] != record["head"]:
             raise ReplayError("Restored session HEAD differs from the saved history")
         return result

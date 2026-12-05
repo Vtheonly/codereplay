@@ -27,7 +27,9 @@ def fixture(tmp_path):
 def test_regroup_preserves_real_delete_rename_add_and_final_tree(tmp_path):
     store,plan=fixture(tmp_path)
     ids=[c.id for c in plan.commits]
-    grouped=regroup_plan(plan,store,groups=[ids[:2],ids[2:]],
+    boundary=next(i for i,c in enumerate(plan.commits) if any(op.action=='delete' for op in c.operations))
+    groups=[ids[:boundary],ids[boundary:]]
+    grouped=regroup_plan(plan,store,groups=groups,
         start='2026-11-23T09:00:00+01:00',end='2026-12-05T06:00:00+01:00',seed=37)
     assert len(grouped.commits)==2
     assert {op.action for op in grouped.commits[-1].operations}=={'delete','rename','create'}
@@ -35,7 +37,7 @@ def test_regroup_preserves_real_delete_rename_add_and_final_tree(tmp_path):
     result=reconstruct(grouped,store,tmp_path/'reconstructed')
     assert result['verified']
     assert audit_history(grouped,store,tmp_path/'reconstructed')['verified']
-    assert grouped.fingerprint==regroup_plan(plan,store,groups=[ids[:2],ids[2:]],
+    assert grouped.fingerprint==regroup_plan(plan,store,groups=groups,
         start='2026-11-23T09:00:00+01:00',end='2026-12-05T06:00:00+01:00',seed=37).fingerprint
 
 

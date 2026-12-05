@@ -113,6 +113,43 @@ def progressive_states(entry, store: Store) -> list[bytes]:
         root = ast.parse(text)
     except SyntaxError:
         return [data]
+    # Declare the module's interfaces, then fill complete function bodies.
+    # These are explicit construction stages, not claimed runtime milestones.
+    # Replacing a real stub with its implementation gives meaningful edits to
+    # existing declarations rather than a succession of append-only prefixes.
+    raw_lines = data.splitlines(keepends=True)
+    offsets = [0]
+    for line in raw_lines:
+        offsets.append(offsets[-1] + len(line))
+    bodies = []
+
+    def declarations(node):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                first, last = child.body[0], child.body[-1]
+                start = offsets[first.lineno - 1] + first.col_offset
+                end = offsets[last.end_lineno - 1] + last.end_col_offset
+                if data[start:end].strip() != b"pass":
+                    bodies.append((start, end))
+            elif isinstance(child, ast.ClassDef):
+                declarations(child)
+
+    if entry.encoding == "utf-8":
+        declarations(root)
+    if bodies:
+        bodies.sort()
+        stages = []
+        for completed in range(len(bodies)):
+            stage = data
+            for start, end in reversed(bodies[completed:]):
+                stage = stage[:start] + b"pass" + stage[end:]
+            try:
+                compile(stage.decode(entry.encoding), entry.path, "exec")
+            except (SyntaxError, ValueError):
+                return [data]
+            if not stages or stage != stages[-1]:
+                stages.append(stage)
+        return [*stages, data]
     # Completed top-level declarations; decorators stay attached to definitions.
     # Prefixes are syntax checked, but are not claimed to be runnable milestones.
     lines = text.splitlines(keepends=True)
@@ -129,6 +166,7 @@ def progressive_states(entry, store: Store) -> list[bytes]:
                     continue
                 if len(prefix.strip()) >= 80:
                     candidates.append(prefix.encode(entry.encoding))
+    candidates = sorted(set(candidates), key=len)
     return [*candidates, data] if candidates else [data]
 
 
@@ -302,7 +340,11 @@ def validate_plan(plan: Plan, store: Store) -> dict[str, Operation]:
 
 
 def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict | None = None,
-                resume: bool = False) -> dict:
+                resume: bool = False, message_metadata: str | None = None) -> dict:
+    if message_metadata is None:
+        message_metadata = plan.provenance.get("message_metadata", "trailers")
+    if message_metadata not in {"trailers", "report"}:
+        raise ReplayError("Choose trailers or report for message metadata")
     final_state = validate_plan(plan, store)
     identity = validate_identity(identity if identity is not None else {
         "name": "CodeReplay Reconstruction", "email": "reconstruction@codereplay.invalid"})
@@ -317,6 +359,8 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
             raise ReplayError("Checkpoint belongs to a different plan")
         if checkpoint.get("identity", identity) != identity:
             raise ReplayError("Checkpoint belongs to a different contributor identity")
+        if checkpoint.get("message_metadata", "trailers") != message_metadata:
+            raise ReplayError("Checkpoint uses a different message metadata policy")
         records = checkpoint["commits"]
         if len(records) > len(plan.commits):
             raise ReplayError("Checkpoint has extra commits")
@@ -347,14 +391,14 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
         on_disk = store.scan(destination)
         if on_disk.entries and on_disk.tree_hash != state_hash(expected):
             raise ReplayError("Checkpoint working files drifted; refusing to overwrite edits")
-        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "commits": records})
+        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "message_metadata": message_metadata, "commits": records})
     else:
         if destination.exists() or destination.is_symlink():
             raise ReplayError("Reconstruction destination must not exist")
         destination.mkdir(parents=True)
         git.run(destination, ["init", "-q", "-b", "reconstructed"])
         git.run(destination, ["config", "core.autocrlf", "false"])
-        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "commits": []})
+        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "message_metadata": message_metadata, "commits": []})
     parent = records[-1]["sha"] if records else None
     # Reset the index to the checkpoint (or empty), then write raw blobs into it.
     git.run(destination, ["read-tree", parent] if parent else ["read-tree", "--empty"])
@@ -370,6 +414,8 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
         tree = git.run(destination, ["write-tree"]).decode().strip()
         message = (c.message + "\n\nReconstruction: CodeReplay simulated development sequence\n"
                    f"Source-Snapshot: {plan.source}\nTarget-Snapshot: {plan.target}\nPlan-Step: {c.id}\n")
+        if message_metadata == "report":
+            message = c.message + "\n"
         env = {f"GIT_{role}_{key}": value for role in ("AUTHOR", "COMMITTER")
                for key, value in (("NAME", identity["name"]), ("EMAIL", identity["email"]), ("DATE", c.timestamp))}
         sha = git.run(destination, ["commit-tree", tree, *(["-p", parent] if parent else [])],
@@ -377,7 +423,7 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
         # An interrupted branch/checkpoint update is reconciled by audited prefix recovery.
         git.run(destination, ["update-ref", "refs/heads/reconstructed", sha, parent or "0" * 40])
         records.append({"id": c.id, "sha": sha, "tree": tree, "summary": c.summary})
-        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "commits": records})
+        save_json(record_path, {"fingerprint": plan.fingerprint, "identity": identity, "message_metadata": message_metadata, "commits": records})
         parent = sha
     actual = git.tree(destination)
     expected = sorted((p, op.mode, op.blob) for p, op in final_state.items())
@@ -402,6 +448,7 @@ def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict |
     if on_disk.tree_hash != plan.target:
         raise ReplayError("Reconstructed working files differ from target")
     report = {"verified": True, "source": plan.source, "target": plan.target, "head": parent,
+              "message_metadata": message_metadata,
               "identity": identity, "provenance": plan.provenance, "commits": records,
               "working_files_verified": True, "behavioral_tests": "separate validation required"}
     save_json(destination / ".git" / "codereplay-provenance.json", report)
@@ -413,6 +460,11 @@ def audit_history(plan: Plan, store: Store, repository: Path, *, through: int | 
     """Verify every committed tree, diff scope, subject, timestamp and Python prefix."""
     validate_plan(plan, store)
     git = Git()
+    checkpoint = repository / ".git/codereplay-state.json"
+    metadata_policy = json.loads(checkpoint.read_bytes()).get("message_metadata", "trailers") if checkpoint.is_file() else plan.provenance.get("message_metadata", "trailers")
+    provenance_path = repository / ".git/codereplay-provenance.json"
+    if not checkpoint.is_file() and provenance_path.is_file():
+        metadata_policy = json.loads(provenance_path.read_bytes()).get("message_metadata", "trailers")
     shas = git.run(repository, ["rev-list", "--reverse", "HEAD"]).decode().splitlines()
     count = len(plan.commits) if through is None else through
     if type(count) is not int or not 1 <= count <= len(plan.commits) or len(shas) != count:
@@ -455,8 +507,11 @@ def audit_history(plan: Plan, store: Store, repository: Path, *, through: int | 
             raise ReplayError(f"Unexpected or empty diff at {commit.id}")
         meta = git.run(repository, ["show", "-s", "--format=%s%x00%aI%x00%B", sha]).decode()
         subject, timestamp, body = meta.split("\x00", 2)
+        expected_body = commit.message + "\n"
+        body_valid = body.rstrip("\n") == expected_body.rstrip("\n") if metadata_policy == "report" else (
+            f"Plan-Step: {commit.id}" in body and "Reconstruction:" in body)
         if (subject != commit.message or datetime.fromisoformat(timestamp) != datetime.fromisoformat(commit.timestamp)
-                or f"Plan-Step: {commit.id}" not in body or "Reconstruction:" not in body):
+                or not body_valid):
             raise ReplayError(f"Commit metadata differs from plan at {commit.id}")
         records.append({"id": commit.id, "sha": sha, "message": subject, "timestamp": timestamp,
                         "changed_files": sorted(paths), "tree_verified": True,

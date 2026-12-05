@@ -8,6 +8,26 @@ from codereplay.files import Store
 from codereplay.history import make_plan, progressive_states, reconstruct
 
 
+def test_python_declares_interfaces_then_implements_bodies_with_exact_final_bytes(tmp_path):
+    import ast
+    root = tmp_path / 'source';root.mkdir()
+    code = ('class Counter:\r\n'
+            '    def __init__(self, value):\r\n        self.value = value\r\n'
+            '    def total(self):\r\n        return self.value * 2\r\n'
+            'def answer():\r\n    label = "résultat"\r\n    return Counter(21).total()\r\n'
+            'print(answer())\r\n').encode()
+    (root/'app.py').write_bytes(code)
+    store=Store(tmp_path/'store');snap=store.scan(root)
+    stages=progressive_states(snap.entries[0],store)
+    assert stages[-1] == code and len(stages) == 4
+    initial=ast.parse(stages[0].decode())
+    functions=[n for n in ast.walk(initial) if isinstance(n,ast.FunctionDef)]
+    assert {n.name for n in functions} == {'__init__','total','answer'}
+    assert all(len(n.body)==1 and isinstance(n.body[0],ast.Pass) for n in functions)
+    for stage in stages:compile(stage.decode(),'app.py','exec')
+    assert subprocess.check_output(['python3',str(root/'app.py')]) == b'42\n'
+
+
 @pytest.mark.parametrize('name,language,code',[
     ('app.c','c','#include <stdio.h>\nstatic const char *message="a complete declaration for the first stage";\nint answer(void) { return 42; }\nint main(void) { printf("%d\\n",answer()); return 0; }\n'),
     ('app.cpp','cpp','#include <iostream>\nstatic const char *message="a complete declaration for the first stage";\nint answer() { return 42; }\nint main() { std::cout << answer() << "\\n"; }\n'),

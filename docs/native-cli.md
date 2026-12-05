@@ -31,8 +31,11 @@ Sensitive filename or known token findings block commit planning. Exclusions mus
 be explicit and appear in the transformation report. Excluding a file changes the
 target hash; equality is to that transformed target, never to the original.
 
-Plans use complete, syntax-checked Python declaration prefixes (up to three stages)
-and atomic files for other languages/assets. `--atomic-group directory` keeps a
+Python plans declare interfaces with temporary `pass` bodies, then fill complete
+function implementations. Final bytes remain exact. Coarse mode keeps up to three
+stages; fine mode keeps each function implementation. Modules without functions
+stay atomic. Supported polyglot declarations use syntax-checked prefixes; other
+assets stay atomic. `--atomic-group directory` keeps a
 vendor tree or related evidence together. Dependency cycles stay in one commit.
 Intermediate syntax does not imply intermediate runtime completeness.
 
@@ -42,7 +45,11 @@ messages are rejected. French, Darija, mixed and English requests are supported.
 The native fallback is deterministic French. Review messages before reconstruction.
 
 Reconstruction uses raw Git blobs and `commit-tree`: no hooks, content filters,
-remote traffic or force pushes. Every commit states that it is reconstructed.
+remote traffic or force pushes. By default, commit trailers mark the history as
+reconstructed. `reconstruct --message-metadata report` keeps commit messages plain
+and stores audit metadata only in the separate provenance report. Plans can also
+declare `provenance.message_metadata: "report"`, preserving the policy through
+export, fresh-clone auditing and session restoration. The default remains trailers.
 The default identity is `CodeReplay Reconstruction <reconstruction@codereplay.invalid>`.
 `--identity profile.json` accepts an explicitly authorized demonstration name and
 email. Existing reconstructed histories can use the separate identity workflow

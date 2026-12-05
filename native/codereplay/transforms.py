@@ -98,7 +98,9 @@ def _cut_comment(text, start, end):
         return text[:line_start] + text[line_end + 1:]
     if not after.strip():
         kept = before.rstrip()
-        return (text[:line_start] + kept + newline + text[line_end + 1:]
+        carriage = "\r" if isinstance(text, str) else b"\r"
+        ending = carriage + newline if has_newline and text[line_end-1:line_end] == carriage else newline
+        return (text[:line_start] + kept + ending + text[line_end + 1:]
                 if has_newline else text[:line_start] + kept)
     if not before.strip():
         return text[:start] + text[end:]

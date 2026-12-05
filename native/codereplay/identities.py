@@ -15,11 +15,20 @@ def identity_request(repository: Path) -> dict:
     git = Git()
     head = git.run(repository, ["rev-parse", "HEAD"]).decode().strip()
     commits = git.run(repository, ["rev-list", "--reverse", "--topo-order", head]).decode().splitlines()
+    proof_path = repository / ".git/codereplay-provenance.json"
+    report_only = False
+    if proof_path.is_file():
+        proof = json.loads(proof_path.read_bytes())
+        recorded = [c["sha"] for c in proof.get("commits", [])] if isinstance(proof.get("commits"), list) else list(proof.get("commit_map", {}).values())
+        kind = proof.get("kind", proof.get("provenance", {}).get("kind"))
+        report_only = (proof.get("message_metadata") == "report" and proof.get("verified") is True
+                       and kind == "reconstructed" and proof.get("head") == head
+                       and len(recorded) == len(commits) and set(recorded) == set(commits))
     identities = set()
     for sha in commits:
         raw = git.run(repository, ["cat-file", "commit", sha])
         headers, message = raw.split(b"\n\n", 1)
-        if b"Reconstruction: CodeReplay simulated development sequence\n" not in message:
+        if not report_only and b"Reconstruction: CodeReplay simulated development sequence\n" not in message:
             raise ReplayError("Identity migration supports explicitly reconstructed histories only")
         if any(line.startswith((b"gpgsig ", b"mergetag ")) for line in headers.splitlines()):
             raise ReplayError("Signed commits require a separate signature review")
@@ -99,6 +108,7 @@ def migrate_identities(repository: Path, destination: Path, request: dict, mappi
         prior = repository / ".git/codereplay-provenance.json"
         if prior.is_file():
             report["original_provenance"] = json.loads(prior.read_bytes())
+            report["message_metadata"] = report["original_provenance"].get("message_metadata", "trailers")
         save_json(root / ".git/codereplay-provenance.json", report)
         publish_directory(root, destination)
     return report

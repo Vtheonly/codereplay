@@ -1,6 +1,7 @@
 import copy
 import json
 import sys
+from dataclasses import replace
 
 import pytest
 
@@ -168,3 +169,30 @@ def test_session_restoration_is_exact_and_cleanup_preserves_repositories(tmp_pat
     assert not sessions.list()
     assert source.is_dir() and (tmp_path / "restored").is_dir()
     assert not (tmp_path / "bad").exists()
+
+
+def test_report_only_metadata_keeps_messages_plain_and_audits_fresh_clones(tmp_path):
+    from codereplay.history import audit_history
+    from codereplay.transforms import comment_cleanup
+    store, snap = source_fixture(tmp_path)
+    plan = make_plan(snap, snap, build_graph(snap, store), store,
+                     start="2026-11-06T00:00:00Z", end="2026-12-05T23:59:59Z",
+                     provenance={"message_metadata": "report"})
+    root = tmp_path / "history"
+    proof = reconstruct(plan, store, root)
+    git = Git()
+    assert git.run(root, ["show", "-s", "--format=%B", "HEAD"]).decode().strip() == plan.commits[-1].message
+    assert proof["provenance"]["kind"] == "reconstructed"
+    assert proof["message_metadata"] == "report"
+    preview = identity_request(root)
+    response = {"fingerprint": preview["fingerprint"], "identities": {
+        old: {"name": "Owner", "email": "owner@example.org"} for old in preview["identities"]}}
+    migrated = migrate_identities(root, tmp_path / "migrated", preview, response, store)
+    assert migrated["message_metadata"] == "report"
+    assert identity_request(tmp_path / "migrated")["head"] == migrated["head"]
+    assert audit_history(plan, store, tmp_path / "migrated")["verified"]
+    git.run(tmp_path, ["clone", "--quiet", str(root), str(tmp_path / "clone")])
+    assert audit_history(plan, store, tmp_path / "clone")["verified"]
+    assert Sessions(store).restore(Sessions(store).save(plan, root)["id"], tmp_path / "restored")["head"] == proof["head"]
+    clean, _ = comment_cleanup(b'x = 1 # explanation\r\ny = 2\r\n', "python", "utf-8", "ordinary")
+    assert clean == b'x = 1\r\ny = 2\r\n'

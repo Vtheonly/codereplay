@@ -874,7 +874,8 @@
       "acceptance_criteria": "Remove unnecessary whitespace introduced by comment deletion without breaking syntax, indentation, Makefile tabs or significant formatting.",
       "verification_commands": [
         "python3 -m pytest native/tests -q — 89 passed, 2 skipped",
-        "test_comment_removal_cleans_whitespace_without_leftover_lines covers whole-line, trailing, mid-line and CRLF removal"
+        "test_comment_removal_cleans_whitespace_without_leftover_lines covers whole-line, trailing, mid-line and CRLF removal",
+        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection."
       ],
       "status": "VERIFIED",
       "blockers": [],
@@ -1326,7 +1327,8 @@
       ],
       "acceptance_criteria": "Break the codebase into meaningful implementation units.\n\nDo not simply divide source files every 10, 20 or 50 lines.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q — supported subset only"
+        "python3 -m pytest native/tests -q — supported subset only",
+        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection."
       ],
       "status": "IMPLEMENTED",
       "blockers": [
@@ -1368,7 +1370,8 @@
       ],
       "acceptance_criteria": "Support gradually constructing individual files across multiple meaningful commits.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q — supported subset only"
+        "python3 -m pytest native/tests -q — supported subset only",
+        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection."
       ],
       "status": "IMPLEMENTED",
       "blockers": [
@@ -1730,7 +1733,8 @@
       "acceptance_criteria": "Generate a report describing every reconstructed commit, its associated fragments, dependencies and provenance.",
       "verification_commands": [
         "python3 -m pytest native/tests -q — 44 passed",
-        "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
+        "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md",
+        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection."
       ],
       "status": "VERIFIED",
       "blockers": [],
@@ -1880,7 +1884,8 @@
       "acceptance_criteria": "Ensure accepted messages are applied to their corresponding Git commits.",
       "verification_commands": [
         "python3 -m pytest native/tests -q — 44 passed",
-        "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md"
+        "Djerbi CLI import/transform/plan/messages/reconstruct plus complete per-commit history audit; see docs/audits/native-milestone.md",
+        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection."
       ],
       "status": "VERIFIED",
       "blockers": [],
@@ -2720,7 +2725,8 @@
         "Native export generated transformed ZIP, Git repository ZIP including .git, Git bundle, snapshot manifests and audited commit plan",
         "Archive CRC checks passed; bundle verified and fresh ordinary clone matched all target bytes",
         "Transformation, naming, comment, graph, provenance and final reports with all fresh build/test logs delivered privately",
-        "Regenerated 37 commits as Vtheonly; b0aa75339898283ffa7402efda6b9374e351321b; independent 676-file fresh-bundle/ZIP byte comparison and 42/0/1 live suite; separate GitHub repository publication still blocked by sign-in."
+        "Regenerated 37 commits as Vtheonly; b0aa75339898283ffa7402efda6b9374e351321b; independent 676-file fresh-bundle/ZIP byte comparison and 42/0/1 live suite; separate GitHub repository publication still blocked by sign-in.",
+        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection."
       ],
       "status": "VERIFIED",
       "blockers": [],

@@ -68,6 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
     replay.add_argument("destination", type=Path)
     replay.add_argument("--resume", action="store_true")
     replay.add_argument("--identity", type=Path, help="Explicitly authorized demonstration identity JSON")
+    replay.add_argument("--message-metadata", choices=("trailers", "report"))
     replay.add_argument("--report", required=True, type=Path)
     verify = sub.add_parser("validate")
     verify.add_argument("snapshot")
@@ -180,7 +181,8 @@ def main(argv=None) -> int:
             result = {"out": str(args.out), "fingerprint": value.fingerprint}
         elif args.command == "reconstruct":
             result = reconstruct(Plan.from_dict(load(args.plan)), store, args.destination,
-                                 identity=load(args.identity) if args.identity else None, resume=args.resume)
+                                 identity=load(args.identity) if args.identity else None, resume=args.resume,
+                                 message_metadata=args.message_metadata)
             save_json(args.report, result)
             result = {"verified": result["verified"], "head": result["head"], "commits": len(result["commits"])}
         elif args.command == "naming-export":
