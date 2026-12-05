@@ -11,6 +11,7 @@ from tree_sitter_language_pack import get_parser
 
 from .files import Store
 from .models import Graph, ReplayError, Snapshot, digest
+from .path_refs import python_path_references
 
 
 GRAMMARS = {x: x for x in ("python", "c", "cpp", "java", "javascript", "typescript", "tsx",
@@ -87,7 +88,8 @@ def python_dependencies(path: str, text: str, paths: set[str]) -> list[dict]:
 
 def build_graph(snapshot: Snapshot, store: Store) -> Graph:
     graph = Graph(snapshot.tree_hash)
-    paths = {e.path for e in snapshot.entries}
+    files = {e.path for e in snapshot.entries}
+    paths = files | {str(p) for e in snapshot.entries for p in PurePosixPath(e.path).parents if str(p)!="."}
     graph.directories = sorted({str(p) for e in snapshot.entries for p in PurePosixPath(e.path).parents
                                 if str(p) != "."})
     for entry in snapshot.entries:
@@ -138,7 +140,12 @@ def build_graph(snapshot: Snapshot, store: Store) -> Graph:
                 graph.diagnostics.append({"path": entry.path, "reason": "syntax_errors",
                                           "errors": syntax_errors(entry.language, data)[:20]})
         if entry.language == "python":
-            graph.dependencies.extend(python_dependencies(entry.path, text, paths))
+            graph.dependencies.extend(python_dependencies(entry.path, text, files))
+            for ref in python_path_references(entry.path,text):
+                if ref["target"] in paths:
+                    graph.references.append(ref)
+                    if ref["target"] in files:
+                        graph.dependencies.append({k:ref[k] for k in ("source","target","kind","resolved")})
         # These reference spans are character positions in decoded text, not byte positions.
         for match in re.finditer(r'''(?P<quote>["'`])(?P<value>[^"'`\r\n]+)(?P=quote)''', text):
             value = match.group("value")
@@ -146,12 +153,51 @@ def build_graph(snapshot: Snapshot, store: Store) -> Graph:
             if target and target != entry.path:
                 # A string's runtime base cannot generally be inferred from its text.
                 # Keep Python candidates visible, without treating them as proven imports.
-                resolved = entry.language != "python"
-                ref = {"source": entry.path, "target": target, "kind": "literal_path",
+                protected = entry.language in {"json","jsonc","yaml","toml"} and bool(re.search(
+                    r"(?<![\w-])(?:[\"']?)(?:name|id|version|topic|schema|route|label|title)(?:[\"']?)\s*[:=]\s*$",text[:match.start()]))
+                resolved = entry.language != "python" and not protected
+                ref = {"source": entry.path, "target": target, "kind": "protected_contract" if protected else "literal_path",
                        "start": match.start("value"), "end": match.end("value"),
                        "value": value, "resolved": resolved}
                 graph.references.append(ref)
-                graph.dependencies.append({k: ref[k] for k in ("source", "target", "kind", "resolved")})
+                if target in files and not protected:
+                    graph.dependencies.append({k: ref[k] for k in ("source", "target", "kind", "resolved")})
+        if entry.language == "dockerfile":
+            cursor=0
+            container_root=None
+            for line in text.splitlines(keepends=True):
+                workdir=re.match(r"\s*WORKDIR\s+(/[^\s]+)",line,re.I)
+                if workdir: container_root=workdir.group(1).rstrip("/")
+                if re.match(r"\s*(?:COPY|ADD)\s",line,re.I) and "--from=" not in line:
+                    tokens=list(re.finditer(r"\S+",line))
+                    for token in tokens[1:-1]:
+                        value=token.group().strip("\"'")
+                        target=resolve_path(entry.path,value,paths)
+                        if target:
+                            shift=1 if token.group().startswith(('\"',"'")) else 0
+                            graph.references.append({"source":entry.path,"target":target,"kind":"docker_source","resolved":True,
+                                "value":value,"start":cursor+token.start()+shift,"end":cursor+token.end()-shift})
+                    if tokens and container_root:
+                        token=tokens[-1];value=token.group().strip("\"'")
+                        if value.startswith(container_root+"/"):
+                            relative=value[len(container_root)+1:]
+                            target=resolve_path(entry.path,relative,paths)
+                            if target:
+                                shift=1 if token.group().startswith(('"',"'")) else 0
+                                graph.references.append({"source":entry.path,"target":target,"kind":"docker_destination","resolved":True,
+                                    "container_root":container_root,"project_base":target[:-len(relative)].rstrip('/'),
+                                    "value":value,"start":cursor+token.start()+shift,"end":cursor+token.end()-shift})
+                if container_root:
+                    for quoted in re.finditer(r'''(["'])([^"']+)\1''',line):
+                        value=quoted.group(2)
+                        if value.startswith(container_root+'/'):
+                            relative=value[len(container_root)+1:]
+                            target=resolve_path(entry.path,relative,paths)
+                            if target:
+                                graph.references.append({"source":entry.path,"target":target,"kind":"docker_destination","resolved":True,
+                                    "container_root":container_root,"project_base":target[:-len(relative)].rstrip('/'),
+                                    "value":value,"start":cursor+quoted.start(2),"end":cursor+quoted.end(2)})
+                cursor+=len(line)
         if entry.language in {"c", "cpp"}:
             for match in re.finditer(r'^\s*#\s*include\s*"([^"]+)"', text, re.M):
                 target = resolve_path(entry.path, match.group(1), paths)

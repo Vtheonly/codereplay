@@ -76,8 +76,11 @@ def apply_operations(state: State, operations: tuple[Operation, ...], store: Sto
 
 def snapshot_operations(before: Snapshot, after: Snapshot, renames: dict[str, str] | None = None) -> tuple[Operation, ...]:
     """Translate a reviewed snapshot change into explicit guarded operations."""
-    old = {e.path: e for e in before.entries}
-    new = {e.path: e for e in after.entries}
+    return diff_states({e.path:e for e in before.entries},{e.path:e for e in after.entries},renames)
+
+
+def diff_states(old: dict, new: dict, renames: dict[str, str] | None = None) -> tuple[Operation, ...]:
+    """Create minimal guarded operations from two canonical states."""
     moved_old, moved_new, operations = set(), set(), []
     for source, target in sorted((renames or {}).items()):
         if source not in old or target not in new or source in new or target in old:

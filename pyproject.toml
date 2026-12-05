@@ -11,6 +11,7 @@ dependencies = ["tree-sitter==0.25.2", "tree-sitter-language-pack==0.13.0", "jed
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
+semantics = ["clangd==20.1.8"]
 
 [project.scripts]
 codereplay-native = "codereplay.cli:main"
@@ -18,6 +19,9 @@ codereplay-native = "codereplay.cli:main"
 [tool.setuptools.packages.find]
 where = ["native"]
 include = ["codereplay*"]
+
+[tool.setuptools.package-data]
+codereplay = ["adapters/*.cjs", "adapters/*.java", "web/*"]
 
 [tool.setuptools.data-files]
 "share/codereplay/schema" = ["schema/codereplay-v2.1.schema.json"]

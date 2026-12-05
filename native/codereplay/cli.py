@@ -14,6 +14,8 @@ from .models import Plan, ReplayError
 from .transforms import transform
 from .validation import validate_snapshot
 from .compatibility import import_v21
+from .naming import export_naming_request, import_naming_response
+from .grouping import regroup_plan, import_grouping, extend_plan
 
 
 def load(path):
@@ -46,10 +48,13 @@ def main(argv=None) -> int:
     plan.add_argument("--end", required=True)
     plan.add_argument("--seed", type=int, default=0)
     plan.add_argument("--atomic-group", action="append", default=[])
+    plan.add_argument("--granularity", choices=("atomic","coarse","fine"),default="coarse")
+    plan.add_argument("--skip-weekends", action="store_true")
     plan.add_argument("--out", required=True, type=Path)
     export = sub.add_parser("messages-export")
     export.add_argument("plan", type=Path)
     export.add_argument("--language", default="fr-darija")
+    export.add_argument("--style",choices=("neutral","informal"),default="neutral")
     export.add_argument("--out", required=True, type=Path)
     impmsg = sub.add_parser("messages-import")
     impmsg.add_argument("plan", type=Path)
@@ -75,6 +80,30 @@ def main(argv=None) -> int:
     legacy.add_argument("--start", required=True)
     legacy.add_argument("--end", required=True)
     legacy.add_argument("--out", type=Path, required=True)
+    naming=sub.add_parser("naming-export")
+    naming.add_argument("snapshot")
+    naming.add_argument("--language",default="en")
+    naming.add_argument("--out",type=Path,required=True)
+    names_import=sub.add_parser("naming-import")
+    names_import.add_argument("request",type=Path)
+    names_import.add_argument("response",type=Path)
+    names_import.add_argument("--out",type=Path,required=True)
+    regroup=sub.add_parser("regroup")
+    regroup.add_argument("plan",type=Path)
+    select=regroup.add_mutually_exclusive_group(required=True)
+    select.add_argument("--groups",type=Path,help="Fingerprinted consecutive stage groups")
+    select.add_argument("--count",type=int)
+    regroup.add_argument("--start")
+    regroup.add_argument("--end")
+    regroup.add_argument("--seed",type=int,default=0)
+    regroup.add_argument("--out",type=Path,required=True)
+    extend=sub.add_parser("extend")
+    extend.add_argument("plan",type=Path)
+    extend.add_argument("transformations",type=Path)
+    extend.add_argument("--start",required=True)
+    extend.add_argument("--end",required=True)
+    extend.add_argument("--seed",type=int,default=0)
+    extend.add_argument("--out",type=Path,required=True)
     args = parser.parse_args(argv)
     store = Store(args.store)
     try:
@@ -98,11 +127,12 @@ def main(argv=None) -> int:
             source = store.load_snapshot(args.source) if args.source else target
             value = make_plan(source, target, build_graph(target, store), store, start=args.start,
                               end=args.end, seed=args.seed, atomic_groups=tuple(args.atomic_group),
-                              transformation_report=load(args.transformations) if args.transformations else None)
+                              transformation_report=load(args.transformations) if args.transformations else None,
+                              granularity=args.granularity,skip_weekends=args.skip_weekends)
             save_json(args.out, value)
             result = {"commits": len(value.commits), "fingerprint": value.fingerprint}
         elif args.command == "messages-export":
-            result = message_request(Plan.from_dict(load(args.plan)), args.language)
+            result = message_request(Plan.from_dict(load(args.plan)), args.language,args.style)
             save_json(args.out, result)
             result = {"out": str(args.out)}
         elif args.command == "messages-import":
@@ -114,6 +144,26 @@ def main(argv=None) -> int:
                                  identity=load(args.identity) if args.identity else None, resume=args.resume)
             save_json(args.report, result)
             result = {"verified": result["verified"], "head": result["head"], "commits": len(result["commits"])}
+        elif args.command == "naming-export":
+            value=export_naming_request(store.load_snapshot(args.snapshot),store,args.language)
+            save_json(args.out,value)
+            result={"out":str(args.out),"symbols":len(value["symbols"]),"paths":len(value["paths"])}
+        elif args.command == "naming-import":
+            value=import_naming_response(load(args.request),load(args.response))
+            save_json(args.out,value)
+            result={"out":str(args.out),"renames":len(value["renames"]),"paths":len(value["paths"])}
+        elif args.command == "regroup":
+            plan_value=Plan.from_dict(load(args.plan))
+            groups=import_grouping(plan_value,load(args.groups)) if args.groups else None
+            value=regroup_plan(plan_value,store,groups=groups,count=args.count,
+                               start=args.start,end=args.end,seed=args.seed)
+            save_json(args.out,value)
+            result={"out":str(args.out),"commits":len(value.commits),"fingerprint":value.fingerprint}
+        elif args.command == "extend":
+            value=extend_plan(Plan.from_dict(load(args.plan)),store,load(args.transformations),
+                              start=args.start,end=args.end,seed=args.seed)
+            save_json(args.out,value)
+            result={"out":str(args.out),"commits":len(value.commits),"target":value.target}
         elif args.command == "import-v21":
             value = import_v21(load(args.manifest), args.repository, store, start=args.start, end=args.end)
             save_json(args.out, value)

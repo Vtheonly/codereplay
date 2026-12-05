@@ -12,7 +12,7 @@ from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .analysis import Graph, build_graph, ordered_components
+from .analysis import Graph, build_graph, ordered_components, parse
 from .files import Store, atomic_write, relative_path, safe_link, safe_path, save_json, secrets
 from .models import Commit, Operation, Plan, ReplayError, Snapshot, blob_hash, digest
 from .operations import apply_operations, state_hash
@@ -83,8 +83,31 @@ def timeline(count: int, start: str, end: str, seed: int = 0, skip_weekends: boo
 
 def progressive_states(entry, store: Store) -> list[bytes]:
     data = store.get(entry.blob)
-    if entry.language != "python" or not entry.encoding:
+    if not entry.encoding or entry.mode == "120000":
         return [data]
+    if entry.language != "python":
+        if entry.language not in {"c", "cpp", "java", "javascript", "jsx", "typescript", "tsx", "bash"} or entry.encoding not in {"utf-8","utf-8-sig"}:
+            return [data]
+        tree=parse(entry.language,data)
+        if tree is None or tree.root_node.has_error:return [data]
+        declarations={"function_definition","function_declaration","class_declaration","interface_declaration",
+                      "enum_declaration","type_alias_declaration","export_statement","lexical_declaration","declaration"}
+        boundaries=[(node.end_byte,b"") for node in tree.root_node.named_children if node.type in declarations]
+        if entry.language=="java":
+            for node in tree.root_node.named_children:
+                if node.type not in {"class_declaration","interface_declaration"}:continue
+                body=node.child_by_field_name("body")
+                if body is None:continue
+                boundaries.extend((member.end_byte,b"\n}\n") for member in body.named_children
+                                  if member.type in {"field_declaration","method_declaration","constructor_declaration","class_declaration"})
+        candidates=[]
+        for end,suffix in sorted(set(boundaries)):
+            if end>=len(data) or end<80:continue
+            if not suffix and not data[end:].strip():continue
+            prefix=data[:end]+suffix
+            parsed=parse(entry.language,prefix)
+            if parsed and not parsed.root_node.has_error and prefix!=data and prefix not in candidates:candidates.append(prefix)
+        return [*candidates,data] if candidates else [data]
     text = data.decode(entry.encoding)
     try:
         root = ast.parse(text)
@@ -112,7 +135,10 @@ def progressive_states(entry, store: Store) -> list[bytes]:
 def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
               start: str, end: str, seed: int = 0, progressive: bool = True,
               provenance: dict | None = None, atomic_groups: tuple[str, ...] = (),
-              transformation_report: dict | None = None) -> Plan:
+              transformation_report: dict | None = None, granularity: str = "coarse",
+              skip_weekends: bool = False) -> Plan:
+    if granularity not in {"atomic","coarse","fine"}:
+        raise ReplayError("Unsupported reconstruction granularity")
     if target.findings:
         raise ReplayError("Sensitive files or credential findings block reconstruction; review exclusions first")
     if graph.snapshot != target.tree_hash:
@@ -139,7 +165,7 @@ def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
         members.setdefault(group, []).append(path)
         grouped.files[group] = graph.files[path]
     grouped.dependencies = [{**edge, "source": group_for[edge["source"]], "target": group_for[edge["target"]]}
-                            for edge in graph.dependencies]
+                            for edge in graph.dependencies if edge["source"] in group_for and edge["target"] in group_for]
     units, completed, introduced = [], {}, set()
     for groups in ordered_components(grouped):
         component = sorted(path for group in groups for path in members[group])
@@ -149,9 +175,9 @@ def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
             stages = [[Operation(path, entries[path].blob, entries[path].mode, "create") for path in component]]
         else:
             entry = entries[component[0]]
-            states = progressive_states(entry, store) if progressive else [store.get(entry.blob)]
+            states = progressive_states(entry, store) if progressive and granularity!="atomic" else [store.get(entry.blob)]
             # Avoid one commit per function in large modules; keep up to three coherent stages.
-            if len(states) > 3:
+            if granularity=="coarse" and len(states) > 3:
                 states = [states[0], states[len(states) // 2], states[-1]]
             stages = [[Operation(entry.path, store.put(data), entry.mode,
                                  "create" if i == 0 else "modify",
@@ -198,7 +224,7 @@ def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
             raise ReplayError("Transformation stages do not reach the target")
     if not units:
         raise ReplayError("Cannot reconstruct an empty snapshot")
-    times = timeline(len(units), start, end, seed)
+    times = timeline(len(units), start, end, seed, skip_weekends)
     def fallback(summary):
         for prefix, translated in (("Introduce ", "ajout de "), ("Extend ", "suite de "),
                                    ("Complete ", "termine "), ("Rename ", "renomme "), ("Move ", "déplace ")):
@@ -210,7 +236,7 @@ def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
                     for (id, summary, ops, deps, symbols), timestamp in zip(units, times))
     plan = Plan(2, source.tree_hash, target.tree_hash, commits,
                 {"kind": "reconstructed", "timeline": "simulated", "seed": seed,
-                 "original_source_preserved": True,
+                 "original_source_preserved": True, "granularity":granularity, "skip_weekends":skip_weekends,
                  "history_source": base.tree_hash,
                  "transformation_stages": len(transformation_report["stages"]) if transformation_report else 0,
                  **(provenance or {})})
@@ -218,13 +244,17 @@ def make_plan(source: Snapshot, target: Snapshot, graph: Graph, store: Store, *,
     return plan
 
 
-def message_request(plan: Plan, language: str = "fr-darija") -> dict:
+def message_request(plan: Plan, language: str = "fr-darija", style: str = "neutral") -> dict:
     if language not in {"fr", "darija-dz", "fr-darija", "en"}:
         raise ReplayError("Unsupported message language")
-    return {"version": 1, "fingerprint": plan.fingerprint, "language": language,
+    if style not in {"neutral","informal"}:raise ReplayError("Unsupported message style")
+    style_hint=(" Use short lowercase messages, simple informal French mixed with Algerian Darija. "
+                "Use plain ASCII punctuation, no quotation marks or typographic apostrophes. "
+                "Describe only the real changes; do not invent fixes or claims about authorship." if style=="informal" else "")
+    return {"version": 1, "fingerprint": plan.fingerprint, "language": language, "style":style,
             "instructions": "Return only version, fingerprint, messages: [{commit_id, message}]. "
             "Write concise accurate messages in the requested language. Do not change code, order, "
-            "timestamps or identities. This is explicitly reconstructed history.",
+            "timestamps or identities. This is explicitly reconstructed history."+style_hint,
             "commits": [{"commit_id": c.id, "summary": c.summary, "files": [op.path for op in c.operations],
                          "symbols": c.symbols, "fragments": [op.blob for op in c.operations if op.blob],
                          "operations": [{"action": op.action, "path": op.path, "old_path": op.old_path} for op in c.operations],
