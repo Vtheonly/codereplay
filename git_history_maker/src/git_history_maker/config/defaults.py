@@ -119,6 +119,22 @@ class Defaults:
     rename_variable_probability: Final[float] = 0.05
     delete_lines_probability: Final[float] = 0.05
 
+    # --- State-aware planning ---------------------------------------------
+    # Default planner: the state-aware planner with net-zero transformation
+    # pairs and exact commit counts. "basic" selects the legacy
+    # append-only planner.
+    planner: Final[str] = "state-aware"
+    # Land on exactly the requested commit count when possible.
+    strict_count: Final[bool] = True
+    # Fraction of commits dedicated to pedagogical transformation pairs.
+    refactor_pair_ratio: Final[float] = 0.25
+    # Final-state verification (byte-exact, plus git tree hash).
+    verify_final_state: Final[bool] = True
+    # Per-commit expected-state verification during execution.
+    verify_each_commit: Final[bool] = True
+    # Maximum files per commit when multi-file commits are required.
+    max_files_per_commit: Final[int] = 4
+
     @classmethod
     def as_dict(cls) -> dict:
         """Return a plain dict snapshot of the defaults."""

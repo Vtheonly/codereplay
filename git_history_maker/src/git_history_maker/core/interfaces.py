@@ -197,8 +197,10 @@ class ICommitRunner(abc.ABC):
     """Drives execution of a :class:`CommitPlan`."""
 
     @abc.abstractmethod
-    def run(self, plan: CommitPlan, *, dry_run: bool = False) -> int:
-        """Execute every commit in ``plan``.
+    def run(
+        self, plan: CommitPlan, *, dry_run: bool = False, resume_from: int = 0
+    ) -> int:
+        """Execute every commit in ``plan`` starting at ``resume_from``.
 
         Returns the number of commits actually created. When ``dry_run``
         is True, no git operations are performed; only logs are emitted.

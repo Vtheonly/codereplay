@@ -46,13 +46,19 @@ def safe_read_text(
 
     Returns an empty string for missing files instead of raising, because
     the analysis layer must tolerate source trees that change underneath it.
+
+    ``newline=""`` disables universal-newline translation so CRLF line
+    endings survive the read unchanged (essential for byte-faithful
+    reconstruction; the default translation would silently rewrite
+    ``\\r\\n`` to ``\\n``).
     """
 
     p = Path(path)
     if not p.is_file():
         return ""
     try:
-        return p.read_text(encoding=encoding, errors=errors)
+        with p.open("r", encoding=encoding, errors=errors, newline="") as fh:
+            return fh.read()
     except OSError as exc:
         raise FileSystemError(
             f"Failed to read file: {p}",
@@ -66,13 +72,20 @@ def safe_write_text(
     content: str,
     *,
     encoding: str = "utf-8",
+    errors: str = "strict",
 ) -> None:
-    """Write ``content`` to ``path``, creating parent dirs as needed."""
+    """Write ``content`` to ``path``, creating parent dirs as needed.
+
+    ``errors`` defaults to ``strict`` for general use, but the executor
+    passes ``surrogateescape`` so any byte sequence written through the
+    round-trip-safe encoding is preserved exactly.
+    """
 
     p = Path(path)
     ensure_dir(p.parent)
     try:
-        p.write_text(content, encoding=encoding)
+        with p.open("w", encoding=encoding, errors=errors, newline="") as fh:
+            fh.write(content)
     except OSError as exc:
         raise FileSystemError(
             f"Failed to write file: {p}",

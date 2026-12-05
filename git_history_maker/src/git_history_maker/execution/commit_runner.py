@@ -7,10 +7,18 @@ operation, stages all changes, and creates a single backdated commit.
 
 The runner is also the source of truth for the "commits created" counter
 returned by :meth:`Pipeline.run`.
+
+State-aware plans carry an ``expected_state_hash`` per commit (computed
+by the planner's virtual state machine). When present, the runner
+verifies the real working tree against that hash *before* committing and
+fails loudly on drift, naming the commit and the offending operation —
+this is what makes interrupted or corrupted reconstructions impossible
+to miss.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional
 
 from ..core.context import PipelineContext
@@ -52,11 +60,32 @@ class CommitRunner(ICommitRunner):
     # ICommitRunner
     # ------------------------------------------------------------------ #
 
-    def run(self, plan: CommitPlan, *, dry_run: bool = False) -> int:
+    def run(
+        self,
+        plan: CommitPlan,
+        *,
+        dry_run: bool = False,
+        resume_from: int = 0,
+    ) -> int:
+        """Execute every commit in ``plan`` starting at ``resume_from``.
+
+        ``resume_from`` skips the first ``resume_from`` commits (used by
+        the session layer to resume an interrupted reconstruction after
+        verifying the tree matches the expected state at that point).
+
+        Returns the number of commits actually created (skipped commits
+        are not counted).
+        """
+
         log = self._context.log if self._context else _LOGGER
         if not plan.commits:
             log.warning("CommitRunner received an empty plan; nothing to do")
             return 0
+
+        verify_each = bool(
+            self._context is None
+            or self._context.config.verify_each_commit
+        )
 
         if dry_run:
             log.info("[dry-run] Simulating %d commits (no filesystem changes)", plan.size)
@@ -74,8 +103,17 @@ class CommitRunner(ICommitRunner):
         self._ensure_repo_initialized(plan.target_root, log)
         created = 0
         for commit in plan.commits:
+            if commit.index < resume_from:
+                log.info(
+                    "commit #%d skipped (resume_from=%d)",
+                    commit.index,
+                    resume_from,
+                )
+                continue
             try:
-                self._apply_commit(plan.target_root, commit, log)
+                self._apply_commit(
+                    plan.target_root, commit, log, verify=verify_each
+                )
             except Exception as exc:
                 log.error(
                     "Commit #%d failed: %s",
@@ -87,6 +125,7 @@ class CommitRunner(ICommitRunner):
                         f"Commit #{commit.index} failed: {exc}",
                         details={
                             "commit_index": commit.index,
+                            "commit_id": commit.stable_id,
                             "message": commit.message,
                             "timestamp": commit.timestamp,
                         },
@@ -129,7 +168,12 @@ class CommitRunner(ICommitRunner):
         self._initialized = True
 
     def _apply_commit(
-        self, target_root: str, commit: PlannedCommit, log
+        self,
+        target_root: str,
+        commit: PlannedCommit,
+        log,
+        *,
+        verify: bool = False,
     ) -> None:
         for op in commit.operations:
             log.debug(
@@ -138,9 +182,56 @@ class CommitRunner(ICommitRunner):
                 op.target_path,
             )
             self._ops.apply(target_root, op)
+        if verify and commit.expected_state_hash:
+            actual = worktree_state_hash(target_root)
+            if actual != commit.expected_state_hash:
+                raise ExecutionError(
+                    "State verification failed after applying commit "
+                    f"#{commit.index} ({commit.stable_id or 'no-id'}): the "
+                    "working tree does not match the plan's expected state. "
+                    "One of the planned operations did not produce the "
+                    "predicted content.",
+                    details={
+                        "commit_index": commit.index,
+                        "commit_id": commit.stable_id,
+                        "message": commit.message,
+                        "expected_state_hash": commit.expected_state_hash,
+                        "actual_state_hash": actual,
+                        "operations": [op.describe() for op in commit.operations],
+                    },
+                )
         self._git.stage_all(target_root)
         self._git.commit(
             target_root,
             message=commit.message,
             timestamp=commit.timestamp,
         )
+
+
+def worktree_state_hash(target_root: str) -> str:
+    """Hash every file under ``target_root`` (excluding ``.git``).
+
+    Uses the same encoding convention as the planner's virtual state
+    machine (utf-8 + surrogateescape), so binary files hash identically
+    on both sides.
+    """
+
+    from ..state.state_machine import state_hash
+
+    root = Path(target_root)
+    files: dict[str, str] = {}
+    if not root.is_dir():
+        return ""
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root).as_posix()
+        if rel == ".git" or rel.startswith(".git/"):
+            continue
+        # newline="" preserves CRLF endings; surrogateescape round-trips
+        # any byte sequence (matching the planner's virtual state).
+        with path.open(
+            "r", encoding="utf-8", errors="surrogateescape", newline=""
+        ) as fh:
+            files[rel] = fh.read()
+    return state_hash(files)
