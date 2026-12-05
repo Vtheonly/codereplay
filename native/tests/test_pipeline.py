@@ -46,7 +46,7 @@ def test_comment_protection_encoding_and_docstrings():
     assert result.startswith(b'\xef\xbb\xbf#!')
     assert b"Copyright" in result and b"type: ignore" in result and b"runtime docs" in result
     assert b"ordinary" not in result
-    assert result.count(b"\r\n") == source.count(b"\r\n")
+    assert result == source.replace(b"# ordinary\r\n", b"")
 
 
 def fixture(tmp_path):

@@ -12,7 +12,10 @@ from .exports import export_repository
 from .history import Git, import_messages, make_plan, message_request, reconstruct
 from .models import Plan, ReplayError
 from .transforms import transform
-from .validation import validate_snapshot
+from .validation import validate_snapshot, behavioral_checks
+from .identities import identity_request, migrate_identities
+from .playback import export_playback
+from .sessions import Sessions
 from .compatibility import import_v21
 from .naming import export_naming_request, import_naming_response
 from .grouping import regroup_plan, import_grouping, extend_plan
@@ -22,7 +25,7 @@ def load(path):
     return json.loads(Path(path).read_bytes())
 
 
-def main(argv=None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codereplay-native")
     parser.add_argument("--store", required=True, type=Path, help="Content store outside the source tree")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -69,6 +72,23 @@ def main(argv=None) -> int:
     verify = sub.add_parser("validate")
     verify.add_argument("snapshot")
     verify.add_argument("--out", required=True, type=Path)
+    checks = sub.add_parser("check", help="Run explicit behavioral checks in a disposable snapshot copy")
+    checks.add_argument("snapshot")
+    checks.add_argument("spec", type=Path)
+    checks.add_argument("--logs", required=True, type=Path)
+    checks.add_argument("--out", required=True, type=Path)
+    identity_export = sub.add_parser("identity-export", help="Preview contributors in reconstructed history")
+    identity_export.add_argument("repository", type=Path)
+    identity_export.add_argument("--out", required=True, type=Path)
+    identity_import = sub.add_parser("identity-migrate", help="Apply reviewed identities into a new repository")
+    identity_import.add_argument("repository", type=Path)
+    identity_import.add_argument("request", type=Path)
+    identity_import.add_argument("response", type=Path)
+    identity_import.add_argument("destination", type=Path)
+    identity_import.add_argument("--report", required=True, type=Path)
+    playback = sub.add_parser("playback-export", help="Export a self-contained interactive commit and diff viewer")
+    playback.add_argument("plan", type=Path)
+    playback.add_argument("--out", required=True, type=Path)
     export_repo = sub.add_parser("export")
     export_repo.add_argument("plan", type=Path)
     export_repo.add_argument("repository", type=Path)
@@ -104,10 +124,29 @@ def main(argv=None) -> int:
     extend.add_argument("--end",required=True)
     extend.add_argument("--seed",type=int,default=0)
     extend.add_argument("--out",type=Path,required=True)
-    args = parser.parse_args(argv)
+    mcp = sub.add_parser("mcp", help="Serve the canonical CLI as local MCP tools over stdio")
+    mcp.add_argument("--workspace", type=Path, required=True)
+    session_save = sub.add_parser("session-save")
+    session_save.add_argument("plan", type=Path)
+    session_save.add_argument("repository", type=Path)
+    sub.add_parser("session-list")
+    session_restore = sub.add_parser("session-restore")
+    session_restore.add_argument("id")
+    session_restore.add_argument("destination", type=Path)
+    session_restore.add_argument("--report", required=True, type=Path)
+    session_forget = sub.add_parser("session-forget")
+    session_forget.add_argument("id")
+    return parser
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
     store = Store(args.store)
     try:
-        if args.command == "import-zip":
+        if args.command == "mcp":
+            from .mcp import serve
+            return serve(args.workspace, args.store)
+        elif args.command == "import-zip":
             result = extract_zip(args.archive, args.destination)
         elif args.command == "scan":
             result = store.scan(args.source).to_dict()
@@ -175,6 +214,28 @@ def main(argv=None) -> int:
             save_json(args.out, result)
             print(json.dumps({k: v for k, v in result.items() if k != "results"}))
             return 1 if result["failed"] else 0
+        elif args.command == "check":
+            result = behavioral_checks(store.load_snapshot(args.snapshot), store, load(args.spec), args.logs)
+            save_json(args.out, result)
+            print(json.dumps(result))
+            return 0 if result["verified"] else 1
+        elif args.command == "identity-export":
+            result = identity_request(args.repository)
+            save_json(args.out, result)
+        elif args.command == "identity-migrate":
+            result = migrate_identities(args.repository, args.destination, load(args.request), load(args.response), store)
+            save_json(args.report, result)
+        elif args.command == "playback-export":
+            result = export_playback(Plan.from_dict(load(args.plan)), store, args.out)
+        elif args.command == "session-save":
+            result = Sessions(store).save(Plan.from_dict(load(args.plan)), args.repository)
+        elif args.command == "session-list":
+            result = Sessions(store).list()
+        elif args.command == "session-restore":
+            result = Sessions(store).restore(args.id, args.destination)
+            save_json(args.report, result)
+        elif args.command == "session-forget":
+            result = Sessions(store).forget(args.id)
         print(json.dumps(result))
         return 0
     except (ReplayError, OSError, KeyError, TypeError, ValueError) as exc:

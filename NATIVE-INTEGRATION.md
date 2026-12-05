@@ -86,4 +86,8 @@ P2: unified local graphical experience, packaging, performance and broader langu
 For each original feature, record its old location, new owning module, corresponding test, and status (not started / implemented / verified). A feature is verified only after actual execution. Compare source and target hashes, preserve binary data/modes, and verify tests separately from tree equality. Do not silently omit files. Preserve history and original source by default. Run both legacy regression suites before retiring old engines. No synthetic history should be presented as an authentic development record.
 
 ## Status
-The branch currently contains the initial message-exchange prototype and this architecture. The shared engine, native transformations, integrated planner/executor, and full parity are not yet delivered or verified.
+The branch now contains the Python native engine, transformations, shared planner/executor,
+behavioral checks, identity migration for reconstructed histories, offline playback,
+session lifecycle and native MCP. See [current recovery evidence](docs/audits/recovery-2026-12-05.md)
+and the [ownership/parity matrix](docs/audits/feature-parity.md). Full parity remains open;
+the original engines have not been retired.

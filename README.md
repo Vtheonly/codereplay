@@ -2,7 +2,10 @@
 
 The canonical Python CLI now provides safe ZIP import, lossless snapshots, a shared
 syntax/dependency graph, reviewed transformations, message exchange, and isolated
-Git reconstruction with final tree verification. See [native CLI documentation](docs/native-cli.md)
+Git reconstruction with final tree verification. It also provides identity migration
+for reconstructed histories, disposable behavioral checks, offline commit/diff playback,
+exact session restoration and a native MCP interface backed by the same CLI.
+Install with `python3 -m pip install -e '.[dev,semantics]'`; see [native CLI documentation](docs/native-cli.md)
 for commands and the explicit support matrix. The legacy engines below remain
 regression references while migration continues; full feature parity is not claimed.
 

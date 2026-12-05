@@ -45,7 +45,8 @@ Reconstruction uses raw Git blobs and `commit-tree`: no hooks, content filters,
 remote traffic or force pushes. Every commit states that it is reconstructed.
 The default identity is `CodeReplay Reconstruction <reconstruction@codereplay.invalid>`.
 `--identity profile.json` accepts an explicitly authorized demonstration name and
-email. It does not migrate existing identities. Source attribution belongs in
+email. Existing reconstructed histories can use the separate identity workflow
+below. Source attribution belongs in
 provenance and original documents. `.git/codereplay-provenance.json` records the
 plan, source, target and commit map without altering the target tree.
 
@@ -69,21 +70,73 @@ must run separately on a disposable copy; syntax validation is clearly reported.
 
 | Family | Parsing and comment handling | Symbol/reference analysis | Renaming | Construction/validation |
 |---|---|---|---|---|
-| Python | AST, tokenize, Tree-sitter | Syntax inventory; imports; Jedi for selected refactor | Reviewed function-local variables; conservative capture/dynamic checks | Complete top-level declaration prefixes, compile checks |
-| C/C++/Arduino | Tree-sitter; invalid/preprocessed syntax preserved | Syntax inventory, local includes | Not implemented; clangd adapter pending | Atomic files, parser diagnostics; target GNU host compilation separately |
-| Java | Tree-sitter | Syntax inventory | Not implemented; JDT adapter pending | Atomic files, parser checks; javac integration pending |
-| JS/TS/JSX/TSX | Tree-sitter | Syntax inventory | Not implemented; compiler service adapter pending | Atomic files, parser checks; compiler integration pending |
-| Bash/sh | Tree-sitter, shebang/heredoc protection | Syntax inventory and candidate literal paths | Not implemented | Atomic scripts; shell parser tests |
+| Python | AST, tokenize, Tree-sitter | Syntax inventory; imports; Jedi for selected refactor | Local bindings and reviewed public definitions/parameters; cross-file propagation | Complete declaration prefixes, compile and behavior fixtures |
+| C/C++/Arduino | Tree-sitter; invalid/preprocessed syntax preserved | Syntax inventory, local includes | clangd resolved edits; requires a usable compilation context | Declaration fragments; C/C++ compiler fixtures; Arduino host tests separately |
+| Java | Tree-sitter | Syntax inventory and selected javac resolved Elements | javac cross-file references; class/package moves remain blocked | Declaration fragments; JDK compile/run fixtures |
+| JS/TS/JSX/TSX | Tree-sitter | Syntax inventory and TypeScript compiler service | Compiler-resolved references and file moves | Declaration fragments; JS execution and TS compiler fixtures |
+| Bash/sh | Tree-sitter, shebang/heredoc protection | Syntax inventory and candidate literal paths | Conservative local-variable scopes; dynamic scope refused | Complete functions; shell parser and behavior fixtures |
 | JSON/JSONC/YAML/TOML | Grammar parsers, safe structured validators where applicable | Keys preserved; literal path candidates | Reviewed resource file moves only | Atomic documents; strict JSON validation |
 | Docker/Make/CMake | Tree-sitter, protected functional directives | Literal path candidates | Resource literals only; module/directory moves blocked | Atomic files; real Docker build pending |
 | Binary/links/executables | Raw bytes and safe-link checks | Atomic resources | No identifier transforms | Raw blob, Git mode and on-disk hash verification |
 
 Syntax identifiers are not a complete semantic symbol table. Unresolved references
 remain marked unresolved. Python string paths are candidates, not proven runtime
-dependencies. Path moves refuse unresolved textual mentions, Python module moves,
-directory moves, convention-critical filenames and case collisions. Dynamic/binary
-references require manual review. Full IDE-grade polyglot renaming, v2.1 import,
-legacy UI/MCP migration, advanced sessions/identity migration and the GUI remain open.
+dependencies. Python module/package moves, JS/TS imports, relative resource links
+and reviewed literal paths are supported; unresolved mentions, Java class/package
+moves, convention-critical names and collisions fail closed. Dynamic/binary
+references require review. Full IDE-grade polyglot coverage, complete v2.1 patch
+import, rendered educational explanations, advanced timelines, multiple identities
+per plan, Cline application acceptance and a graphical workflow editor remain open.
+
+## Behavioral checks, identity and review
+
+```sh
+# checks.json: {"commands": [["python3", "-m", "pytest", "-q"]], "timeout": 180}
+codereplay-native --store ../work/store check TARGET_HASH checks.json --logs ../work/check-logs --out ../work/checks.json
+codereplay-native --store ../work/store identity-export ../work/reconstructed --out ../work/identity-request.json
+# Response: {"fingerprint": "REQUEST_FINGERPRINT", "identities": {
+#   "CodeReplay Reconstruction <reconstruction@codereplay.invalid>":
+#   {"name": "YOUR_USERNAME", "email": "YOUR_VERIFIED_OR_GITHUB_NOREPLY_EMAIL"}}}
+codereplay-native --store ../work/store identity-migrate ../work/reconstructed ../work/identity-request.json ../work/identity-response.json ../work/identity-copy --report ../work/identity-proof.json
+codereplay-native --store ../work/store playback-export ../work/approved.json --out ../work/review.html
+codereplay-native --store ../work/store session-save ../work/approved.json ../work/reconstructed
+codereplay-native --store ../work/store session-list
+codereplay-native --store ../work/store session-restore SESSION_ID ../work/restored --report ../work/restored.json
+codereplay-native --store ../work/store session-forget SESSION_ID
+```
+
+Checks run only explicitly configured commands in a disposable materialized copy;
+they can access the host and network and are not a security sandbox. Nonzero,
+missing executable and timeout outcomes fail verification; logs are retained.
+Identity migration accepts only explicitly reconstructed, unsigned histories and
+writes a new repository. It preserves parent order, timestamps, messages and trees.
+The complete mapping and original provenance are retained under `.git`.
+Session restoration currently supports one matching author/committer identity.
+Forgetting a session removes its bookmark only. The HTML viewer is self-contained,
+works offline, and provides Previous/Next, arrow keys, a commit slider, file search
+and diff/before/after views. Explanation objects are shown as data, not rendered
+Markdown/Mermaid/KaTeX.
+
+## Native MCP and Cline configuration
+
+```json
+{
+  "mcpServers": {
+    "codereplay-native": {
+      "command": "/absolute/path/to/python3",
+      "args": ["-m", "codereplay", "--store", "/absolute/workspace/store", "mcp", "--workspace", "/absolute/workspace"]
+    }
+  }
+}
+```
+
+Install the Python package first; install the optional semantics extra for clangd,
+run `npm ci` for the TypeScript compiler service, and provide a JDK for Java.
+The MCP tools are derived from the canonical CLI and use its backend in-process.
+Each input path must stay within the configured workspace; place imported sources
+in a subdirectory separate from the content store. MCP uses newline-delimited
+JSON-RPC over stdio and protocol version 2024-11-05. A real stdio test exercises the
+native pipeline; a native Cline application session has not yet been tested.
 
 Tests: `python3 -m pytest native/tests -q`; `npm run build && npm test`;
 `cd git_history_maker && PYTHONPATH=src python3 -m pytest`.

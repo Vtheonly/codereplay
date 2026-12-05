@@ -2,12 +2,24 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass, field, is_dataclass
 from typing import Any
 
 
 class ReplayError(ValueError):
     """An invalid input or a failed safety/verification boundary."""
+
+
+def validate_identity(identity: dict) -> dict:
+    if not isinstance(identity, dict) or set(identity) != {"name", "email"}:
+        raise ReplayError("Identity requires exactly name and email")
+    if any(not isinstance(v, str) or not v.strip() or v != v.strip()
+           or re.search(r"[\x00-\x1f\x7f<>]", v) for v in identity.values()):
+        raise ReplayError("Invalid contributor identity")
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+", identity["email"]):
+        raise ReplayError("Invalid contributor email")
+    return identity
 
 
 def primitive(value: Any) -> Any:

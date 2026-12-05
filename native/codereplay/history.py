@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .analysis import Graph, build_graph, ordered_components, parse
 from .files import Store, atomic_write, relative_path, safe_link, safe_path, save_json, secrets
-from .models import Commit, Operation, Plan, ReplayError, Snapshot, blob_hash, digest
+from .models import Commit, Operation, Plan, ReplayError, Snapshot, blob_hash, digest, validate_identity
 from .operations import apply_operations, state_hash
 
 
@@ -304,10 +304,8 @@ def validate_plan(plan: Plan, store: Store) -> dict[str, Operation]:
 def reconstruct(plan: Plan, store: Store, destination: Path, *, identity: dict | None = None,
                 resume: bool = False) -> dict:
     final_state = validate_plan(plan, store)
-    identity = identity or {"name": "CodeReplay Reconstruction", "email": "reconstruction@codereplay.invalid"}
-    if set(identity) != {"name", "email"} or any(not isinstance(v, str) or not v or re.search(r"[\x00-\x1f<>]", v)
-                                               for v in identity.values()):
-        raise ReplayError("Invalid reconstruction identity")
+    identity = validate_identity(identity if identity is not None else {
+        "name": "CodeReplay Reconstruction", "email": "reconstruction@codereplay.invalid"})
     git = Git()
     record_path = destination / ".git" / "codereplay-state.json"
     records = []
