@@ -17,3 +17,8 @@ Saved artifacts were the older 105-commit delivery. Regenerated 37 commits over 
 ## 2026-12-05 — 86-commit revision with plain messages
 
 See docs/audits/revision-86.md. Cleanup/naming now precedes every reconstructed commit. 75 target files, 39 function +48 binding renames and 24 file moves. HEAD 92be4ffc519922355c8374afd420db8771358257, 86 commits over 30 days, 66 modify existing files; public messages contain no audit block. Runtime 42/0/1 plus 16 entry checks; native 101, legacy81, TS build+31. Published revision-86 safely. Automatic approval review rejected replacement of existing public main without explicit approval; main stays at the old 37-commit head. Do not retry replacement until user approval.
+
+
+## 2026-12-05 — cleaned source published as default
+
+Published clean-86 and selected it as the default without changing old branch histories. HEAD 9f48efc6a1b16cde87170ce89b385fa88284bba0; 86 commits, 61 files. Removed inherited documents, stale run claims, broker/ignore headers; regenerated concise diagrams. Artifact scan including hidden files has zero quoted flags. Runtime42/0/1, firmware27/27, entry checks18, comparison3x30 and fallback6/6. Native103, legacy81, TS build+31. Added native Mosquitto/gitignore comment handling. Old public branch deletion/replacement still needs explicit authorization; no force push or deletion performed.

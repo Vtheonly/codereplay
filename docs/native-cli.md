@@ -147,3 +147,9 @@ native pipeline; a native Cline application session has not yet been tested.
 
 Tests: `python3 -m pytest native/tests -q`; `npm run build && npm test`;
 `cd git_history_maker && PYTHONPATH=src python3 -m pytest`.
+
+
+Mosquitto configuration/ACL comments and .gitignore comments have explicit native
+handlers. Only whole comment lines are removed; MQTT topic wildcards, escaped
+hashes and active configuration/pattern bytes are preserved. Real Git ignore
+matching and CRLF preservation are covered by regression tests.

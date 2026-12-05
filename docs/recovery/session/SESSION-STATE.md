@@ -1,3 +1,41 @@
+# Published clean default — 2026-12-05
+
+The latest cleaned target is PUBLISHED and is now the DEFAULT branch clean-86:
+https://github.com/kherchouche-trururu/Ecobuilding-ai-iot/tree/clean-86
+HEAD 9f48efc6a1b16cde87170ce89b385fa88284bba0, 86 commits, 61 files.
+Target 7ebe13d6af72dd40b8c873aa0c10ef84c4f9efab68a83922242fa8f513ccd242.
+All authors and committers are kherchouche-trururu. Public messages are plain.
+
+The latest request authorized publishing the completed cleanup. The safe route
+created clean-86 and selected it as the default, WITHOUT deleting, force-pushing
+or changing any existing branch history. Main and revision-86 remain intact.
+The prior auto-review rejection still applies to DELETING/REPLACING old public
+histories; do not do that without explicit authorization. Default promotion was
+accepted as a non-destructive alternative. Temporary authentication files removed.
+
+Final cleanup also removed inherited guides, Gantt/Word/PDF/HTML inputs, stale
+measurement tables/databases, broker headers and hidden ignore-file prose. Source
+artifacts and original snapshots remain outside the target. Short current design
+notes and regenerated diagrams replace the inherited report prose. Diagram timing
+is explicitly illustrative. Bench output distinguishes actual measurements from
+expected/configured behavior, estimates and unassessed costs.
+
+The literal quoted artifact scan covers all 61 files including hidden entries:
+zero findings, zero Python docstrings, no prose code comments. Shebangs retained.
+Runtime: 42 pass, 0 fail, 1 Docker broker-cut skip; firmware 27/27; 18 script/help/
+diagram checks pass. Separate comparison: 3 scenarios x30 probes, cloud fallback
+6/6. The final change after runtime checks removes only a .gitignore comment;
+Git matching behavior is independently tested unchanged.
+
+Native support now handles Mosquitto whole-line comments and .gitignore comment
+syntax safely, preserving topic # wildcards, escaped # patterns, CRLF and active
+configuration bytes. Native 103 passed; legacy Python81; TS build +31 passed.
+Workspace workclean/ holds final artifacts; release-repository is the published
+repo; publication-proof.json is the successful publication receipt. The older
+checkpoints below are historical. Full tool parity remains open.
+
+---
+
 # Current revision checkpoint — 2026-12-05
 
 The user superseded the 37-commit delivery with an 86-commit / 30-day revision

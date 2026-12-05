@@ -150,6 +150,10 @@ EXTENSIONS = {
 
 def language(path: str, data: bytes = b"") -> str:
     name = PurePosixPath(path).name.lower()
+    if name == ".gitignore":
+        return "gitignore"
+    if name == "mosquitto.conf" or name == "acl" and "mosquitto" in PurePosixPath(path).parts[:-1]:
+        return "mosquitto"
     named = {"dockerfile": "dockerfile", "makefile": "make", "cmakelists.txt": "cmake"}
     if name in named:
         return named[name]

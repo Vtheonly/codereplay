@@ -831,7 +831,8 @@
       ],
       "acceptance_criteria": "Support applicable comments in JSONC, YAML, TOML, Dockerfiles, Makefiles and other supported formats.\n\nStrict JSON must remain valid JSON.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q — supported subset only"
+        "python3 -m pytest native/tests -q — supported subset only",
+        "Final clean default: native 103 passed; Mosquitto/gitignore active-line, wildcard, escaped-hash and CRLF checks; runtime42/0/1, entrypoints18 and comparison3x30/fallback6/6. Published default clean-86 at 9f48efc6a1b16cde87170ce89b385fa88284bba0; existing histories preserved."
       ],
       "status": "IMPLEMENTED",
       "blockers": [
@@ -917,7 +918,8 @@
       ],
       "acceptance_criteria": "Reparse and validate every affected file.\n\nExecute applicable tests to detect behavioral regressions.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q — supported subset only"
+        "python3 -m pytest native/tests -q — supported subset only",
+        "Final clean default: native 103 passed; Mosquitto/gitignore active-line, wildcard, escaped-hash and CRLF checks; runtime42/0/1, entrypoints18 and comparison3x30/fallback6/6. Published default clean-86 at 9f48efc6a1b16cde87170ce89b385fa88284bba0; existing histories preserved."
       ],
       "status": "IMPLEMENTED",
       "blockers": [
@@ -2726,7 +2728,8 @@
         "Archive CRC checks passed; bundle verified and fresh ordinary clone matched all target bytes",
         "Transformation, naming, comment, graph, provenance and final reports with all fresh build/test logs delivered privately",
         "Regenerated 37 commits as Vtheonly; b0aa75339898283ffa7402efda6b9374e351321b; independent 676-file fresh-bundle/ZIP byte comparison and 42/0/1 live suite; separate GitHub repository publication still blocked by sign-in.",
-        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection."
+        "2026-12-05 revision: native 101 passed; see docs/audits/revision-86.md. 86 commits/30 days, report-only metadata, 66 modification commits; application 42/0/1 plus 16 entry-point checks. Published revision-86; replacing main requires explicit approval after auto-review rejection.",
+        "Final clean default: native 103 passed; Mosquitto/gitignore active-line, wildcard, escaped-hash and CRLF checks; runtime42/0/1, entrypoints18 and comparison3x30/fallback6/6. Published default clean-86 at 9f48efc6a1b16cde87170ce89b385fa88284bba0; existing histories preserved."
       ],
       "status": "VERIFIED",
       "blockers": [],

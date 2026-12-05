@@ -5,6 +5,34 @@ from zipfile import ZipFile, ZipInfo
 
 import pytest
 
+
+def test_mosquitto_detection_and_cleanup_preserve_topic_wildcards_and_crlf():
+    from codereplay.files import language
+    from codereplay.transforms import comment_cleanup
+    assert language('broker/mosquitto/acl') == 'mosquitto'
+    assert language('broker/mosquitto/mosquitto.conf') == 'mosquitto'
+    assert language('unrelated/acl') == 'opaque'
+    source = b'# tutorial header\r\nlistener 1883\r\n  # extra heading\r\ntopic read room/#\r\npassword_file /tmp/broker#value\r\n'
+    result, report = comment_cleanup(source, 'mosquitto', 'utf-8', 'ordinary')
+    assert result == b'listener 1883\r\ntopic read room/#\r\npassword_file /tmp/broker#value\r\n'
+    assert sum(r['status'] == 'removed' for r in report) == 2
+
+
+def test_gitignore_cleanup_keeps_escaped_hashes_and_git_matching(tmp_path):
+    from codereplay.files import language
+    from codereplay.transforms import comment_cleanup
+    from codereplay.history import Git
+    source = b'# tutorial header\n*.pyc\n\\#literal\n #spacepattern\n'
+    assert language('.gitignore') == 'gitignore'
+    result, _ = comment_cleanup(source, 'gitignore', 'utf-8', 'ordinary')
+    assert result == b'*.pyc\n\\#literal\n #spacepattern\n'
+    git = Git();git.run(tmp_path, ['init','-q'])
+    path=tmp_path/'.gitignore';path.write_bytes(source)
+    examples=b'cache.pyc\n#literal\n #spacepattern\nother.py\n'
+    before=git.run(tmp_path,['check-ignore','--no-index','--stdin'],examples)
+    path.write_bytes(result)
+    assert git.run(tmp_path,['check-ignore','--no-index','--stdin'],examples)==before
+
 from codereplay.files import Store, extract_zip, safe_path
 from codereplay.models import ReplayError
 

@@ -41,6 +41,16 @@ def comment_cleanup(data: bytes, lang: str, enc: str, mode: str) -> tuple[bytes,
                 start = offsets[tok.start[0] - 1] + tok.start[1]
                 end = offsets[tok.end[0] - 1] + tok.end[1]
                 spans.append((start, end, tok.start[0], tok.string))
+    elif lang in {"mosquitto", "gitignore"}:
+        text = data.decode(enc)
+        offset = 0
+        for number, line in enumerate(text.splitlines(keepends=True), 1):
+            stripped = line.lstrip(" \t") if lang == "mosquitto" else line
+            if stripped.startswith("#"):
+                start = offset + len(line) - len(stripped)
+                comment = stripped.rstrip("\r\n")
+                spans.append((start, start + len(comment), number, comment))
+            offset += len(line)
     else:
         # Tree-sitter offsets refer to original UTF-8 bytes.
         if enc not in {"utf-8", "utf-8-sig"}:
@@ -70,6 +80,11 @@ def comment_cleanup(data: bytes, lang: str, enc: str, mode: str) -> tuple[bytes,
     if lang == "python":
         if ast.dump(ast.parse(data.decode(enc))) != ast.dump(ast.parse(result.decode(enc))):
             raise ReplayError("Comment cleanup changed Python semantics")
+    elif lang in {"mosquitto", "gitignore"}:
+        active = lambda value: [line for line in value.decode(enc).splitlines(keepends=True)
+                                if not (line.lstrip(" \t") if lang == "mosquitto" else line).startswith("#")]
+        if active(data) != active(result):
+            raise ReplayError("Comment cleanup changed active configuration lines")
     elif edits and parse(lang, result).root_node.has_error:
         raise ReplayError("Comment cleanup introduced a syntax error")
     return result, report
