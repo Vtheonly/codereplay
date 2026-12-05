@@ -2,6 +2,9 @@
 import { Command } from 'commander';
 import { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+import { loadManifest } from './engine/manifest.js';
+import { exportMessageRequest, importMessageResponse } from './engine/message-exchange.js';
 import {
   initSession, listSessions, loadSession, cleanSession,
 } from './engine/session.js';
@@ -157,6 +160,29 @@ mcp
       console.log('\nMCP config snippet:\n');
       console.log(result.snippet);
     }
+  });
+
+const messages = program.command('messages').description('Offline reconstructed commit message exchange');
+
+messages.command('export')
+  .requiredOption('--manifest <path>', 'Existing validated replay manifest')
+  .requiredOption('--out <path>', 'New JSON request file')
+  .option('--language <language>', 'fr, darija-dz or fr-darija', 'fr-darija')
+  .action(async opts => {
+    const manifest = await loadManifest(resolve(opts.manifest));
+    const request = exportMessageRequest(manifest, opts.language);
+    await writeFile(resolve(opts.out), JSON.stringify(request, null, 2) + '\n', {flag: 'wx'});
+  });
+
+messages.command('import')
+  .requiredOption('--manifest <path>', 'Original validated replay manifest')
+  .requiredOption('--response <path>', 'JSON message response')
+  .requiredOption('--out <path>', 'New replay manifest file')
+  .action(async opts => {
+    const manifest = await loadManifest(resolve(opts.manifest));
+    const response: unknown = JSON.parse(await readFile(resolve(opts.response), 'utf8'));
+    const updated = importMessageResponse(manifest, response);
+    await writeFile(resolve(opts.out), JSON.stringify(updated, null, 2) + '\n', {flag: 'wx'});
   });
 
 async function serve(repo: string, uuid: string, port: number, shouldOpen: boolean) {
