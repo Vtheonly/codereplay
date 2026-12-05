@@ -1,44 +1,12 @@
+import { defaultSpawnServer } from '../../src/mcp/probe.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { type ChildProcess } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { McpClient, withTimeout } from '../../src/mcp/client.js';
 import { createFixtureRepo, writeFixtureManifest, withFixture } from '../helpers.js';
 
-function findCli() {
-  for (const ext of ['ts', 'js']) {
-    const p = fileURLToPath(new URL(`../../src/cli.${ext}`, import.meta.url));
-    if (existsSync(p)) return { path: p, ts: ext === 'ts' };
-  }
-  throw new Error('CLI not found');
-}
-
-function findTsx() {
-  let dir = process.cwd();
-  while (true) {
-    const exe = process.platform === 'win32' ? 'tsx.cmd' : 'tsx';
-    const c = join(dir, 'node_modules', '.bin', exe);
-    if (existsSync(c)) return c;
-    const parent = join(dir, '..');
-    if (parent === dir) return null;
-    dir = parent;
-  }
-}
-
 async function spawnClient(cwd: string): Promise<{ proc: ChildProcess; client: McpClient }> {
-  const cli = findCli();
-  let command: string; let args: string[];
-  if (cli.ts) {
-    const tsx = findTsx();
-    command = tsx ?? process.execPath;
-    args = tsx ? [cli.path, 'mcp', 'serve'] : ['--import', 'tsx', cli.path, 'mcp', 'serve'];
-  } else {
-    command = process.execPath;
-    args = [cli.path, 'mcp', 'serve'];
-  }
-  const proc = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+  const proc = defaultSpawnServer(cwd).proc;
   const client = new McpClient(proc.stdin!, proc.stdout!);
   await withTimeout(client.initialize(), 15_000, 'initialize');
   return { proc, client };

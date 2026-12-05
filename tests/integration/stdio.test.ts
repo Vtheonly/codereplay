@@ -1,48 +1,14 @@
+import { defaultSpawnServer } from '../../src/mcp/probe.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { type ChildProcess } from 'node:child_process';
 import { McpClient, withTimeout } from '../../src/mcp/client.js';
-
-function findCli(): { path: string; ts: boolean } {
-  for (const { ext, ts } of [{ ext: 'ts', ts: true }, { ext: 'js', ts: false }]) {
-    const p = fileURLToPath(new URL(`../../src/cli.${ext}`, import.meta.url));
-    if (existsSync(p)) return { path: p, ts };
-  }
-  throw new Error('CLI not found');
-}
-
-function findTsx(): string | null {
-  let dir = process.cwd();
-  while (true) {
-    const exe = process.platform === 'win32' ? 'tsx.cmd' : 'tsx';
-    const c = join(dir, 'node_modules', '.bin', exe);
-    if (existsSync(c)) return c;
-    const parent = join(dir, '..');
-    if (parent === dir) return null;
-    dir = parent;
-  }
-}
 
 describe('MCP stdio transport', () => {
   let proc: ChildProcess;
   let client: McpClient;
 
   beforeAll(async () => {
-    const cli = findCli();
-    let command: string;
-    let args: string[];
-
-    if (cli.ts) {
-      const tsx = findTsx();
-      command = tsx ?? process.execPath;
-      args = tsx ? [cli.path, 'mcp', 'serve'] : ['--import', 'tsx', cli.path, 'mcp', 'serve'];
-    } else {
-      command = process.execPath;
-      args = [cli.path, 'mcp', 'serve'];
-    }
-    proc = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    proc = defaultSpawnServer(process.cwd()).proc;
     client = new McpClient(proc.stdin!, proc.stdout!);
     await withTimeout(client.initialize(), 15_000, 'initialize');
   });

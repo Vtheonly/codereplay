@@ -56,18 +56,6 @@ function resolveCliPath(): { path: string; ts: boolean } | null {
   return null;
 }
 
-function findInNodeModules(name: string): string | null {
-  let dir = process.cwd();
-  const exe = process.platform === 'win32' ? `${name}.cmd` : name;
-  while (true) {
-    const candidate = join(dir, 'node_modules', '.bin', exe);
-    if (existsSync(candidate)) return candidate;
-    const parent = dirname(dir);
-    if (parent === dir) return null;
-    dir = parent;
-  }
-}
-
 export function defaultSpawnServer(cwd: string): SpawnedServer {
   const cli = resolveCliPath();
   if (!cli) throw new Error('Cannot locate CLI entry point (dist/cli.js or src/cli.ts)');
@@ -75,14 +63,9 @@ export function defaultSpawnServer(cwd: string): SpawnedServer {
   let command: string;
   let args: string[];
   if (cli.ts) {
-    const tsx = findInNodeModules('tsx');
-    if (tsx) {
-      command = tsx;
-      args = [cli.path, 'mcp', 'serve'];
-    } else {
-      command = process.execPath;
-      args = ['--import', 'tsx', cli.path, 'mcp', 'serve'];
-    }
+    command = process.execPath;
+    // Load tsx directly: the tsx CLI opens an unnecessary IPC socket.
+    args = ['--import', fileURLToPath(new URL('../../node_modules/tsx/dist/loader.mjs', import.meta.url)), cli.path, 'mcp', 'serve'];
   } else {
     command = process.execPath;
     args = [cli.path, 'mcp', 'serve'];
