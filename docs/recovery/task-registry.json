@@ -2003,17 +2003,18 @@
       "description": "Reproducible Docker environment",
       "dependencies": [],
       "modules": [
-        "native/codereplay"
+        "Dockerfile",
+        ".github/workflows/native.yml"
       ],
       "acceptance_criteria": "Provide a Dockerfile containing the required runtime, parsers, Git tools and language-validation toolchains.",
       "verification_commands": [
-        "python3 -m pytest native/tests -q \u2014 supported subset only"
+        "GitHub Actions run 47480024003 \u2014 Docker image build and container smoke checks passed"
       ],
-      "status": "IMPLEMENTED",
-      "blockers": [
-        "Partial scope; see docs/native-cli.md capability matrix. Required broader acceptance remains open."
-      ],
-      "commits": []
+      "status": "VERIFIED",
+      "blockers": [],
+      "commits": [
+        "d15917ecc9989b85a197865fa70c09c4dc51092e"
+      ]
     },
     {
       "id": "P10-003",
@@ -2674,12 +2675,20 @@
       "priority": "P0",
       "description": "Produce final Djerbi deliverables",
       "dependencies": [],
-      "modules": [],
+      "modules": [
+        "native/codereplay/exports.py"
+      ],
       "acceptance_criteria": "Produce:\n\n- `djerbi-transformed.zip`\n- `djerbi-reconstructed-repository.zip`\n- A Git bundle containing the reconstructed history.\n- The original and transformed snapshot hashes.\n- The complete dependency graph.\n- The complete symbol-renaming report.\n- The complete file and directory rename report.\n- The comment-removal report.\n- The commit plan.\n- The commit-message request and response JSON.\n- The provenance report.\n- The final verification report.\n- The build and test logs.\n- Instructions for running the transformed project.\n\nEnsure the reconstructed repository archive actually contains its Git history.\n\nDo not upload private target code, credentials or sensitive files into the public tool repository. Keep target-specific deliverables local or use an explicitly authorized private destination.",
-      "verification_commands": [],
-      "status": "NOT_STARTED",
+      "verification_commands": [
+        "Native export generated transformed ZIP, Git repository ZIP including .git, Git bundle, snapshot manifests and audited commit plan",
+        "Archive CRC checks passed; bundle verified and fresh ordinary clone matched all target bytes",
+        "Transformation, naming, comment, graph, provenance and final reports with all fresh build/test logs delivered privately"
+      ],
+      "status": "VERIFIED",
       "blockers": [],
-      "commits": []
+      "commits": [
+        "d15917ecc9989b85a197865fa70c09c4dc51092e"
+      ]
     },
     {
       "id": "S13-001",
