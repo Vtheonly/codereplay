@@ -76,6 +76,27 @@ class PipelineConfig:
     rename_variable_probability: float = Defaults.rename_variable_probability
     delete_lines_probability: float = Defaults.delete_lines_probability
 
+    # --- State-aware planning -----------------------------------------------
+    # Which planner to use: "state-aware" (default) or "basic" (legacy
+    # append-only planner kept for comparison / backward compatibility).
+    planner: str = Defaults.planner
+    # When True (default) the state-aware planner lands on exactly the
+    # requested commit count; when False the count is advisory.
+    strict_count: bool = Defaults.strict_count
+    # Target fraction of commits that are net-zero transformation pairs
+    # (rename round-trips, scaffold add/remove, constant inlining, code
+    # movement, scratch-file extraction).
+    refactor_pair_ratio: float = Defaults.refactor_pair_ratio
+    # Verify the reconstructed tree against the source snapshot at the
+    # end of the pipeline and fail the run on any divergence.
+    verify_final_state: bool = Defaults.verify_final_state
+    # After every commit, compare the working tree against the plan's
+    # expected state hash and fail loudly on drift.
+    verify_each_commit: bool = Defaults.verify_each_commit
+    # Maximum files per commit when the requested commit count forces
+    # multi-file commits.
+    max_files_per_commit: int = Defaults.max_files_per_commit
+
     # ------------------------------------------------------------------ #
     # Builders
     # ------------------------------------------------------------------ #
@@ -166,6 +187,12 @@ class PipelineConfig:
             errors.append(f"unknown chunking_strategy: {self.chunking_strategy!r}")
         if self.ordering_strategy not in {"role", "path", "mixed"}:
             errors.append(f"unknown ordering_strategy: {self.ordering_strategy!r}")
+        if self.planner not in {"state-aware", "basic"}:
+            errors.append(f"unknown planner: {self.planner!r}")
+        if not (0.0 <= self.refactor_pair_ratio <= 1.0):
+            errors.append("refactor_pair_ratio must be in [0, 1]")
+        if self.max_files_per_commit < 1:
+            errors.append("max_files_per_commit must be >= 1")
         if not (0.0 <= self.modify_line_probability <= 1.0):
             errors.append("modify_line_probability must be in [0, 1]")
         if not (0.0 <= self.rename_variable_probability <= 1.0):

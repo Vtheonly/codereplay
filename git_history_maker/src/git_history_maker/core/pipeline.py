@@ -30,7 +30,7 @@ from ..analysis import (
 from ..config.config import PipelineConfig
 from ..exceptions import EmptyPlanError, PipelineError, StageFailureError
 from ..execution import CommitRunner, GitExecutor, OperationExecutor
-from ..planning import CommitPlanner, MessageGenerator, TimelineGenerator
+from ..planning import CommitPlanner, MessageGenerator, StateAwarePlanner, TimelineGenerator
 from ..safety import SafetyFilter, SafetyFilterConfig
 from ..strategies import (
     ChunkingStrategyFactory,
@@ -52,6 +52,11 @@ from .interfaces import (
     ITimelineGenerator,
 )
 from .models import CommitPlan, FileInfo, PipelineResult, SafetyReport
+from ..verification.snapshot import (
+    Snapshot,
+    capture_snapshot,
+    verify_tree,
+)
 
 _LOGGER_NAME = "pipeline"
 
@@ -138,11 +143,26 @@ class Pipeline:
 
         message_generator = MessageGenerator(rng=context.rng)
         timeline_generator = TimelineGenerator(config=config)
-        planner = CommitPlanner(
-            message_generator=message_generator,
-            timeline_generator=timeline_generator,
-            config=config,
+        chunker = FileChunker(
+            factory=chunker_factory,
+            strategy_name=config.chunking_strategy,
+            chunk_size=config.chunk_size,
+            min_chunks_per_file=1,
         )
+        if config.planner == "state-aware":
+            planner: ICommitPlanner = StateAwarePlanner(
+                message_generator=message_generator,
+                timeline_generator=timeline_generator,
+                config=config,
+                rng=context.rng,
+                chunker=chunker,
+            )
+        else:
+            planner = CommitPlanner(
+                message_generator=message_generator,
+                timeline_generator=timeline_generator,
+                config=config,
+            )
 
         git_executor = GitExecutor(config=config)
         operation_executor = OperationExecutor()
@@ -231,6 +251,15 @@ class Pipeline:
                 safety_report=None,
             )
 
+        # Immutable reference snapshot: captured BEFORE any work so the
+        # verification target can never drift mid-run. Skipped entirely
+        # in dry-run mode (nothing is written, so there is nothing to
+        # verify).
+        snapshot: Optional[Snapshot] = None
+        if self.config.verify_final_state and not self.config.dry_run:
+            snapshot = capture_snapshot(self.config.source)
+            ctx.record("snapshot_files", snapshot.file_count)
+
         safety_report: Optional[SafetyReport] = None
         try:
             files = self._stage_analyze()
@@ -258,6 +287,63 @@ class Pipeline:
                 f"Pipeline failed unexpectedly: {exc}",
                 cause=exc,
             ) from exc
+
+        # Surface planner notes (e.g. exact-count limitations) as warnings.
+        if plan.notes:
+            warnings.extend(plan.notes)
+            for note in plan.notes:
+                log.warning("Planner note: %s", note)
+
+        # Final-state verification: byte-exact content, paths, permissions,
+        # line endings, no missing / unexpected files, plus the git tree
+        # hash comparison. A failing verification fails the whole run.
+        # Safety-rejected files are intentionally absent and excluded from
+        # the check (their absence is by design and reported separately).
+        if snapshot is not None:
+            excluded = (
+                [r.relative_path for r in safety_report.rejected]
+                if safety_report is not None
+                else []
+            )
+            verification = verify_tree(
+                self.config.target, snapshot, exclude=excluded
+            )
+            ctx.record("verification_ok", int(verification.ok))
+            ctx.record("verification_issues", verification.issue_count)
+            if not verification.ok:
+                for issue in verification.issues[:20]:
+                    errors.append(
+                        "verification: {path}: {issue} ({detail})".format(
+                            path=issue.get("path", "?"),
+                            issue=issue.get("issue", "?"),
+                            detail=issue.get("detail", ""),
+                        )
+                    )
+                    log.error(
+                        "Verification issue: %s: %s",
+                        issue.get("path"),
+                        issue.get("issue"),
+                    )
+                log.error(
+                    "Final-state verification FAILED: %d issue(s)",
+                    verification.issue_count,
+                )
+                return self._assemble_result(
+                    success=False,
+                    commits_created=commits_created,
+                    files_touched=len(plan.unique_files) if plan else 0,
+                    started_at=started_at,
+                    plan=plan,
+                    warnings=warnings,
+                    errors=errors,
+                    safety_report=safety_report,
+                )
+            log.info(
+                "Final-state verification passed: %d files byte-identical "
+                "(tree %s)",
+                verification.checked_files,
+                verification.target_tree_hash[:12],
+            )
 
         elapsed = time.perf_counter() - started_at
         log.info(

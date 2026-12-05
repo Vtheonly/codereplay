@@ -21,11 +21,18 @@ from ..core.models import (
     AddChunk,
     CreateBinaryFile,
     CreateFile,
+    DeleteFile,
     DeleteLines,
+    InsertBlock,
+    ModifyComment,
     ModifyLine,
+    MoveCode,
     Operation,
     OperationType,
+    RenameFile,
     RenameVariable,
+    ReplaceBlock,
+    RestoreContent,
 )
 from ..utils.logging import get_logger
 
@@ -82,6 +89,36 @@ _TEMPLATES: dict[OperationType, tuple[str, ...]] = {
         "chore: clean up {file}",
         "refactor({role}): trim {count} lines from {name}",
         "refactor: drop unused block in {file}",
+    ),
+    OperationType.INSERT_BLOCK: (
+        "feat({role}): add helper block to {name}",
+        "feat: introduce temporary scaffold in {file}",
+        "chore({role}): stage placeholder for {name}",
+    ),
+    OperationType.REPLACE_BLOCK: (
+        "refactor({role}): simplify a block in {name}",
+        "refactor: inline configuration in {file}",
+        "fix({role}): rework block in {name}",
+    ),
+    OperationType.DELETE_FILE: (
+        "chore({role}): remove scratch file {name}",
+        "chore: drop temporary module {file}",
+    ),
+    OperationType.RENAME_FILE: (
+        "refactor({role}): rename {file} to {new_path}",
+        "refactor: reorganise {name} module path",
+    ),
+    OperationType.MOVE_CODE: (
+        "refactor({role}): move a block within {name}",
+        "refactor: relocate helper logic in {file}",
+    ),
+    OperationType.MODIFY_COMMENT: (
+        "docs({role}): clarify comment in {name}",
+        "docs: revise explanation in {file}",
+    ),
+    OperationType.RESTORE_CONTENT: (
+        "refactor({role}): restore original implementation of {name}",
+        "refactor: bring back the reference version of {file}",
     ),
 }
 
@@ -182,6 +219,14 @@ class MessageGenerator(IMessageGenerator):
         elif isinstance(op, RenameVariable):
             ctx["old"] = op.old_name
             ctx["new"] = op.new_name
+        elif isinstance(op, InsertBlock):
+            ctx["count"] = str(len(op.lines))
+        elif isinstance(op, ReplaceBlock):
+            ctx["count"] = str(len(op.lines))
+        elif isinstance(op, MoveCode):
+            ctx["count"] = str(max(0, op.end_line - op.start_line + 1))
+        elif isinstance(op, RenameFile):
+            ctx["new_path"] = op.new_path
         return ctx
 
     def _render(self, template: str, context: dict[str, str]) -> str:
