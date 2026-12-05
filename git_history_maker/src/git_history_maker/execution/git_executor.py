@@ -63,10 +63,20 @@ class GitExecutor(IGitExecutor):
         )
 
     def stage_all(self, target_root: str) -> None:
+        """Stage every change under ``target_root`` (``git add -A -f``).
+
+        The force flag is essential for reconstruction: source trees often
+        carry a ``.gitignore`` that ignores files the *original* repository
+        nevertheless tracks (models, datasets, evidence dirs — typically
+        force-added historically). Without ``-f`` those files would be
+        silently skipped, their planned commits would become no-ops, and
+        the reconstructed tracked tree would miss them.
+        """
+
         self._run(
-            ["add", "-A"],
+            ["add", "-A", "-f"],
             cwd=target_root,
-            description="git add -A",
+            description="git add -A -f",
         )
 
     def commit(

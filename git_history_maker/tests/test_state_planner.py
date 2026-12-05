@@ -299,3 +299,44 @@ def test_permission_bit_preserved(tmp_path: Path) -> None:
     result = Pipeline.build_default(config).configure().run()
     assert result.success
     assert (target / "run.sh").stat().st_mode & 0o111, "executable bit lost"
+
+
+@pytest.mark.skipif(not _has_git(), reason="git binary not available")
+def test_gitignored_but_tracked_files_are_committed(tmp_path: Path) -> None:
+    """Source trees often carry a .gitignore that ignores files the
+    original repository nevertheless tracks (models, datasets, evidence).
+    The reconstruction must force-add them so their commits are real and
+    the final tracked tree is complete."""
+
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "app.py").write_text("print('app')\n", encoding="utf-8")
+    (src / "model.joblib").write_bytes(b"\x00\x01model-bytes")
+    (src / "data").mkdir()
+    (src / "data" / "dataset.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    (src / ".gitignore").write_text(
+        "model.joblib\ndata/\n", encoding="utf-8"
+    )
+    target = tmp_path / "rebuilt"
+    config = PipelineConfig(
+        source=str(src), target=str(target), commit_count_target=6, seed=3
+    )
+    result = Pipeline.build_default(config).configure().run()
+    assert result.success, result.errors
+    # The ignored-but-tracked files must exist in the final tree AND be
+    # tracked by git (appear in ls-files), not just on disk.
+    import subprocess as sp
+
+    ls = sp.run(
+        ["git", "ls-files"], cwd=target, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    assert "model.joblib" in ls, "ignored-but-tracked file missing from git index"
+    assert "data/dataset.csv" in ls, "ignored-but-tracked dataset missing from index"
+    # Every planned commit must be a real commit (no silent no-ops).
+    count = sp.run(
+        ["git", "rev-list", "--count", "HEAD"],
+        cwd=target, capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    assert int(count) == result.commits_created, (
+        f"planned {result.commits_created} commits but git recorded {count}"
+    )
