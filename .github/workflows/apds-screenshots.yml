@@ -51,7 +51,7 @@ jobs:
             await item.scrollIntoViewIfNeeded();
             await item.click();
             await page.waitForFunction(n => document.querySelector('#step-title')?.textContent.startsWith('Step '+n+':'),id);
-            await page.locator('#notebook-view').waitFor();
+              await page.locator('#notebook-view').waitFor();
             await page.waitForTimeout(500);
             await page.screenshot({path:'screenshots/step-'+String(id).padStart(2,'0')+'.png'});
           }
@@ -71,14 +71,22 @@ jobs:
           await page.locator('#raw-notebook').click();
           await page.waitForFunction(()=>window.monaco.editor.getModels().some(m=>m.getLanguageId()==='json' && m.getValue().includes('"cell_type"')));
           await page.locator('#raw-notebook').click();
-          await page.waitForFunction(()=>window.monaco.editor.getModels().some(m=>m.getLanguageId()==='python' && m.getValue().includes('StandardScaler()')));
+          await page.locator('#notebook-view').waitFor();
+          await page.locator('#notebook-view .nb-source').filter({hasText:'StandardScaler()'}).first().waitFor();
+          if(await page.locator('#diff').isVisible())throw new Error('Raw editor still visible after restoring notebook view');
+          if(await page.evaluate(()=>window.monaco.editor.getModels().length!==0))throw new Error('Raw editor models retained after restoring notebook view');
           const oldCode=await page.locator('#code-zoom').innerText();
+          const oldFont=await page.locator('#notebook-view .nb-source').first().evaluate(e=>getComputedStyle(e).fontSize);
+          const oldExplanationFont=await page.locator('#explanation-body').evaluate(e=>getComputedStyle(e).fontSize);
           const oldExplanation=await page.locator('#explanation-zoom').innerText();
           await page.getByRole('button',{name:'Increase code font',exact:true}).click();
           if(await page.locator('#code-zoom').innerText()===oldCode || await page.locator('#explanation-zoom').innerText()!==oldExplanation)throw new Error('Independent code zoom failed');
           const newCode=await page.locator('#code-zoom').innerText();
+          if(parseFloat(await page.locator('#notebook-view .nb-source').first().evaluate(e=>getComputedStyle(e).fontSize))<=parseFloat(oldFont))throw new Error('Actual notebook font did not grow');
+          if(await page.locator('#explanation-body').evaluate(e=>getComputedStyle(e).fontSize)!==oldExplanationFont)throw new Error('Explanation font changed with notebook zoom');
           await page.getByRole('button',{name:'Increase explanation font',exact:true}).click();
           if(await page.locator('#explanation-zoom').innerText()===oldExplanation || await page.locator('#code-zoom').innerText()!==newCode)throw new Error('Independent explanation zoom failed');
+          if(parseFloat(await page.locator('#explanation-body').evaluate(e=>getComputedStyle(e).fontSize))<=parseFloat(oldExplanationFont))throw new Error('Actual explanation font did not grow');
           for(const panel of ['steps','explanation','center']){
             const button=page.locator('[data-panel="'+panel+'"]');
             await button.click();
@@ -102,7 +110,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: APDS-CodeReplay-six-screenshots
+          name: APDS-CodeReplay-notebook-screenshots
           path: |
             screenshots/
             replay.log
