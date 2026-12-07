@@ -1,12 +1,16 @@
 /* global marked, mermaid, katex, monaco, require */
 
 import { notebookDiff } from './notebook.js';
-import { renderNotebook } from './notebook-view.js';
+import { renderNotebook, revealNotebookChange } from './notebook-view.js';
 
 const state = {
   notebook: null,
   notebookError: null,
   rawNotebook: false,
+  fullNotebook: false,
+  pendingReveal: false,
+  renderVersion: 0,
+  diffSubscription: null,
   request: 0,
   session: null,
   steps: [],
@@ -112,7 +116,7 @@ const $ = id => document.getElementById(id);
 function prepareFile() {
   const file = state.currentStep?.files[state.currentFileIndex];
   state.notebook = null; state.notebookError = null; state.rawNotebook = false;
-  $('all-cells').checked = false;
+  $('all-cells').checked = state.fullNotebook;
   if (file && /\.ipynb$/i.test(file.path)) {
     try { state.notebook = notebookDiff(file.old_content, file.new_content); }
     catch (e) { state.notebookError = e.message; state.rawNotebook = true; }
@@ -128,6 +132,9 @@ function clearModels(editor){
 function renderFileDiff() {
   if (!state.diffEditor) return;
   const file = state.currentStep?.files[state.currentFileIndex],editor=state.diffEditor;
+  const version=++state.renderVersion;
+  state.pendingReveal=true;
+  state.diffSubscription?.dispose();state.diffSubscription=null;
   const notebookMode=!!state.notebook&&!state.rawNotebook;
   $('notebook-view').hidden=!notebookMode;
   $('diff').hidden=notebookMode;
@@ -146,17 +153,36 @@ function renderFileDiff() {
   }
   if(notebookMode){
     renderNotebook($('notebook-view'),state.notebook,$('all-cells').checked);
-    $('notebook-view').scrollTop=0;
+    requestAnimationFrame(()=>{if(version===state.renderVersion)revealPendingChange();});
     return;
   }
   $('notebook-view').replaceChildren();
   const language=state.rawNotebook?'json':file?.language||'plaintext';
   editor.setModel({original:monaco.editor.createModel(file?.old_content??'',language),
     modified:monaco.editor.createModel(file?.new_content??'',language)});
-  requestAnimationFrame(()=>editor.layout());
-  editor.getOriginalEditor().setScrollTop(0);editor.getModifiedEditor().setScrollTop(0);
+  state.diffSubscription=editor.onDidUpdateDiff(()=>{if(version===state.renderVersion)revealPendingChange();});
+  requestAnimationFrame(()=>{if(version===state.renderVersion){editor.layout();revealPendingChange();}});
 }
-$('all-cells').onchange=()=>renderFileDiff();
+function revealPendingChange(){
+  if(!state.pendingReveal||$('center').hidden)return;
+  if(!$('notebook-view').hidden){
+    const root=$('notebook-view');
+    if(!root.clientHeight)return;
+    revealNotebookChange(root);
+    state.pendingReveal=false;return;
+  }
+  const editor=state.diffEditor, changes=editor?.getLineChanges();
+  if(!changes)return; // Monaco has not computed the diff yet.
+  if(changes.length){
+    const c=changes[0];
+    const modified=editor.getModifiedEditor(), original=editor.getOriginalEditor();
+    const line=(ed,n)=>Math.max(1,Math.min(ed.getModel()?.getLineCount()||1,n||1));
+    modified.revealLineNearTop(line(modified,c.modifiedStartLineNumber),monaco.editor.ScrollType.Immediate);
+    if(layout.sideBySide)original.revealLineNearTop(line(original,c.originalStartLineNumber),monaco.editor.ScrollType.Immediate);
+  }
+  state.pendingReveal=false;
+}
+$('all-cells').onchange=()=>{state.fullNotebook=$('all-cells').checked;renderFileDiff();};
 $('raw-notebook').onclick=()=>{state.rawNotebook=!state.rawNotebook;renderFileDiff();};
 
 function renderExplanation() {
@@ -244,7 +270,7 @@ function applyLayout() {
     state.diffEditor.updateOptions({fontSize:layout.code,renderSideBySide:layout.sideBySide});
     state.diffEditor.getOriginalEditor().updateOptions({fontSize:layout.code});
     state.diffEditor.getModifiedEditor().updateOptions({fontSize:layout.code});
-    requestAnimationFrame(()=>{if(p.center&&!$('diff').hidden)state.diffEditor.layout();});
+    requestAnimationFrame(()=>{if(p.center){if(!$('diff').hidden)state.diffEditor.layout();revealPendingChange();}});
   }
 }
 function togglePanel(key){

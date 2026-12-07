@@ -75,6 +75,24 @@ jobs:
           await page.locator('#notebook-view .nb-source').filter({hasText:'StandardScaler()'}).first().waitFor();
           if(await page.locator('#diff').isVisible())throw new Error('Raw editor still visible after restoring notebook view');
           if(await page.evaluate(()=>window.monaco.editor.getModels().length!==0))throw new Error('Raw editor models retained after restoring notebook view');
+          // A late notebook addition must be visible after Next, not above the viewport.
+          await page.setViewportSize({width:1440,height:650});
+          await page.locator('#all-cells').check();
+          await page.locator('#next').click();
+          await page.waitForFunction(()=>document.querySelector('#step-title')?.textContent.startsWith('Step 28:'));
+          await page.waitForFunction(()=>{
+            const root=document.querySelector('#notebook-view');
+            const cell=root.querySelector('.nb-cell:not([data-status="unchanged"])');
+            if(!cell||!document.querySelector('#all-cells').checked)return false;
+            const target=cell.dataset.status==='modified'?cell.querySelector('.nb-added, .nb-removed')||cell:cell.querySelector('.nb-cell-heading')||cell;
+            const a=target.getBoundingClientRect(),b=root.getBoundingClientRect();
+            return root.scrollTop>0&&a.top>=b.top-2&&a.top<b.bottom;
+          });
+          await page.screenshot({path:'screenshots/next-step-auto-scroll.png'});
+          await page.locator('#prev').click();
+          await page.waitForFunction(()=>document.querySelector('#step-title')?.textContent.startsWith('Step 27:'));
+          await page.locator('#all-cells').uncheck();
+          await page.setViewportSize({width:1920,height:1080});
           const oldCode=await page.locator('#code-zoom').innerText();
           const oldFont=await page.locator('#notebook-view .nb-source').first().evaluate(e=>getComputedStyle(e).fontSize);
           const oldExplanationFont=await page.locator('#explanation-body').evaluate(e=>getComputedStyle(e).fontSize);

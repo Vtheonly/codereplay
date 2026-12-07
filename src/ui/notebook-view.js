@@ -108,3 +108,17 @@ export function renderNotebook(root,notebook,all=false){
   for(const change of rows)sheet.append(renderCell(change,notebook.language));
   root.append(sheet);
 }
+
+
+// Scroll only the notebook pane, never the outer page or explanation pane.
+export function revealNotebookChange(root){
+  const cell=root.querySelector('.nb-cell:not([data-status="unchanged"])');
+  if(!cell||!root.clientHeight)return false;
+  const target=cell.dataset.status==='modified'
+    ? cell.querySelector('.nb-added, .nb-removed')||cell
+    : cell.querySelector('.nb-cell-heading')||cell;
+  const top=target.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop;
+  const inset=Math.min(96,root.clientHeight*.15);
+  root.scrollTo({top:Math.max(0,top-inset),behavior:'instant'});
+  return true;
+}
