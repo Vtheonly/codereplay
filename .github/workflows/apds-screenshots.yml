@@ -6,7 +6,7 @@ on:
       - '.github/workflows/apds-screenshots.yml'
       - 'apds-homeworks.json'
       - 'src/ui/**'
-      - 'tests/unit/notebook.test.js'
+      - 'tests/unit/notebook.test.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci && npm run build
-      - run: npx vitest run tests/unit/notebook.test.js
+      - run: npx vitest run tests/unit/notebook.test.ts
       - run: node dist/cli.js verify --manifest apds-homeworks.json --repo target-course
       - run: |
           npm install --no-save playwright
@@ -59,6 +59,12 @@ jobs:
           await page.locator('#notebook-toolbar').waitFor();
           if (!(await page.locator('#cell-select option').count())) throw new Error('Notebook cells missing');
           if (await page.locator('#raw-notebook').getAttribute('aria-pressed') !== 'false') throw new Error('Raw JSON default');
+          await page.waitForFunction(()=>window.monaco?.editor.getModels().some(m=>m.getLanguageId()==='python' && m.getValue().includes('StandardScaler()')));
+          if(await page.evaluate(()=>window.monaco.editor.getModels().some(m=>m.getValue().includes('"cell_type"'))))throw new Error('Notebook JSON shown in cell mode');
+          await page.locator('#raw-notebook').click();
+          await page.waitForFunction(()=>window.monaco.editor.getModels().some(m=>m.getLanguageId()==='json' && m.getValue().includes('"cell_type"')));
+          await page.locator('#raw-notebook').click();
+          await page.waitForFunction(()=>window.monaco.editor.getModels().some(m=>m.getLanguageId()==='python' && m.getValue().includes('StandardScaler()')));
           const oldCode=await page.locator('#code-zoom').innerText();
           const oldExplanation=await page.locator('#explanation-zoom').innerText();
           await page.getByRole('button',{name:'Increase code font',exact:true}).click();
