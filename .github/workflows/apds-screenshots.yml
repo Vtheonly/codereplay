@@ -1,0 +1,63 @@
+name: APDS CodeReplay screenshots
+on:
+  push:
+    branches: [data-science-homeworks]
+    paths:
+      - '.github/workflows/apds-screenshots.yml'
+      - 'apds-homeworks.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Vtheonly/APSD_TAI_LAB
+          ref: data-science-homeworks
+          fetch-depth: 0
+          path: target-course
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci && npm run build
+      - run: node dist/cli.js verify --manifest apds-homeworks.json --repo target-course
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Launch and capture actual replay
+        run: |
+          node dist/cli.js init --manifest apds-homeworks.json --repo target-course --no-open > replay.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:4545/api/session > /dev/null; then break; fi
+            sleep 1
+          done
+          mkdir -p screenshots
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          const page = await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
+          await page.goto('http://localhost:4545',{waitUntil:'domcontentloaded'});
+          await page.locator('.monaco-diff-editor').waitFor({timeout:120000});
+          await page.locator('#step-list li.active').waitFor({timeout:30000});
+          for (const id of [1,7,15,21,27,35]) {
+            const item=page.locator('#step-list li[data-step-id="'+id+'"]');
+            await item.scrollIntoViewIfNeeded();
+            await item.click();
+            await page.waitForFunction(n => document.querySelector('#step-title')?.textContent.startsWith('Step '+n+':'),id);
+            await page.waitForTimeout(1500);
+            await page.screenshot({path:'screenshots/step-'+String(id).padStart(2,'0')+'.png'});
+          }
+          await browser.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: APDS-CodeReplay-six-screenshots
+          path: |
+            screenshots/
+            replay.log
+          if-no-files-found: warn
