@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/apds-screenshots.yml'
       - 'apds-homeworks.json'
+      - 'src/ui/**'
+      - 'tests/unit/notebook.test.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +26,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci && npm run build
+      - run: npx vitest run tests/unit/notebook.test.js
       - run: node dist/cli.js verify --manifest apds-homeworks.json --repo target-course
       - run: |
           npm install --no-save playwright
@@ -51,6 +54,36 @@ jobs:
             await page.waitForTimeout(1500);
             await page.screenshot({path:'screenshots/step-'+String(id).padStart(2,'0')+'.png'});
           }
+          await page.locator('#step-list li[data-step-id="27"]').click();
+          await page.waitForFunction(()=>document.querySelector('#step-title')?.textContent.startsWith('Step 27:'));
+          await page.locator('#notebook-toolbar').waitFor();
+          if (!(await page.locator('#cell-select option').count())) throw new Error('Notebook cells missing');
+          if (await page.locator('#raw-notebook').getAttribute('aria-pressed') !== 'false') throw new Error('Raw JSON default');
+          const oldCode=await page.locator('#code-zoom').innerText();
+          const oldExplanation=await page.locator('#explanation-zoom').innerText();
+          await page.getByRole('button',{name:'Increase code font',exact:true}).click();
+          if(await page.locator('#code-zoom').innerText()===oldCode || await page.locator('#explanation-zoom').innerText()!==oldExplanation)throw new Error('Independent code zoom failed');
+          const newCode=await page.locator('#code-zoom').innerText();
+          await page.getByRole('button',{name:'Increase explanation font',exact:true}).click();
+          if(await page.locator('#explanation-zoom').innerText()===oldExplanation || await page.locator('#code-zoom').innerText()!==newCode)throw new Error('Independent explanation zoom failed');
+          for(const panel of ['steps','explanation','center']){
+            const button=page.locator('[data-panel="'+panel+'"]');
+            await button.click();
+            if(await page.locator('#'+panel).isVisible())throw new Error('Panel did not collapse: '+panel);
+            await button.click();
+            if(!(await page.locator('#'+panel).isVisible()))throw new Error('Panel did not restore: '+panel);
+          }
+          const separator=page.locator('#resize-explanation');
+          const box=await separator.boundingBox();
+          const before=await page.locator('#explanation').boundingBox();
+          await page.mouse.move(box.x+box.width/2,box.y+80);
+          await page.mouse.down();await page.mouse.move(box.x-100,box.y+80,{steps:8});await page.mouse.up();
+          const after=await page.locator('#explanation').boundingBox();
+          if(after.width<=before.width+50)throw new Error('Panel resize failed');
+          await page.screenshot({path:'screenshots/independent-zoom-and-resize.png'});
+          await page.locator('[data-panel="steps"]').click();
+          await page.locator('[data-panel="explanation"]').click();
+          await page.screenshot({path:'screenshots/code-focus.png'});
           await browser.close();
           JS
       - uses: actions/upload-artifact@v4

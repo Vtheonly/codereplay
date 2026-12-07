@@ -2,34 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CodeReplay</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
+  <header id="toolbar">
+    <button id="prev" title="Previous (←)">← Prev</button>
+    <span id="step-title" aria-live="polite">Loading replay…</span>
+    <button id="next" title="Next (→)">Next →</button>
+    <div class="toolbar-panels" aria-label="Toggle panels">
+      <button data-panel="steps" aria-controls="steps" aria-pressed="true">Steps</button>
+      <button data-panel="center" aria-controls="center" aria-pressed="true">Code</button>
+      <button data-panel="explanation" aria-controls="explanation" aria-pressed="true">Explanation</button>
+      <button id="reset-layout" title="Reset panel sizes and zoom">Reset layout</button>
+    </div>
+  </header>
   <div id="app">
-    <aside id="steps">
-      <header>
-        <h1 id="project-name">CodeReplay</h1>
-        <div id="session-meta"></div>
+    <aside id="steps" aria-label="Teaching steps">
+      <header class="panel-heading">
+        <div><h1 id="project-name">CodeReplay</h1><div id="session-meta"></div></div>
+        <button data-collapse="steps" title="Collapse steps" aria-label="Collapse steps">‹</button>
       </header>
       <ol id="step-list"></ol>
     </aside>
-
-    <main id="center">
-      <div id="step-header">
-        <button id="prev" title="Previous (←)">← Prev</button>
-        <span id="step-title"></span>
-        <button id="next" title="Next (→)">Next →</button>
+    <div id="resize-steps" class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize steps" tabindex="0"></div>
+    <main id="center" aria-label="Code">
+      <div class="panel-heading">
+        <strong>Code changes</strong>
+        <div class="zoom-controls">
+          <button id="diff-layout" aria-pressed="true" title="Switch side-by-side / inline diff">Side by side</button>
+          <button data-zoom="code" data-delta="-1" aria-label="Decrease code font">−</button>
+          <button data-reset-zoom="code" id="code-zoom" title="Reset code zoom">15px</button>
+          <button data-zoom="code" data-delta="1" aria-label="Increase code font">+</button>
+          <button data-collapse="center" title="Collapse code" aria-label="Collapse code">×</button>
+        </div>
       </div>
       <div id="file-tabs"></div>
+      <div id="notebook-toolbar" hidden>
+        <div class="notebook-controls">
+          <strong>Notebook cells</strong>
+          <button id="cell-prev" aria-label="Previous cell">‹</button>
+          <select id="cell-select" aria-label="Notebook cell"></select>
+          <button id="cell-next" aria-label="Next cell">›</button>
+          <label><input type="checkbox" id="all-cells"> All cells</label>
+          <button id="raw-notebook" aria-pressed="false">Raw JSON</button>
+        </div>
+        <div id="cell-summary" aria-live="polite"></div>
+      </div>
       <div id="diff"></div>
     </main>
-
-    <section id="explanation">
-      <div id="md"></div>
-      <div id="diagram"></div>
-      <div id="math"></div>
+    <div id="resize-explanation" class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize explanation" tabindex="0"></div>
+    <section id="explanation" aria-label="Explanation">
+      <div class="panel-heading">
+        <strong>Explanation</strong>
+        <div class="zoom-controls">
+          <button data-zoom="explanation" data-delta="-1" aria-label="Decrease explanation font">−</button>
+          <button data-reset-zoom="explanation" id="explanation-zoom" title="Reset explanation zoom">16px</button>
+          <button data-zoom="explanation" data-delta="1" aria-label="Increase explanation font">+</button>
+          <button data-collapse="explanation" title="Collapse explanation" aria-label="Collapse explanation">›</button>
+        </div>
+      </div>
+      <div id="explanation-body">
+        <div id="md"></div>
+        <div id="diagram"></div>
+        <div id="math"></div>
+      </div>
     </section>
   </div>
 
@@ -37,6 +76,6 @@
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11.2.0/dist/mermaid.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js"></script>
-  <script src="/app.js"></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>
