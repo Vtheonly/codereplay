@@ -13,3 +13,5 @@ npm ci
 npm run build
 node dist/cli.js init --manifest apds-homeworks.json --repo ../APSD_TAI_LAB
 ```
+
+Interactive examples appear at steps 7, 8, 15, 23–30 and 33: axes, growth, IQR, imputation, family features, encoding, split, scaling, sigmoid, KNN voting, evaluation and log compression. These use illustrative inputs unless explicitly labeled with the notebook's saved results.

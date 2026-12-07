@@ -194,3 +194,13 @@ button:focus-visible, select:focus-visible, .splitter:focus-visible { outline:2p
 .recall-card { background:#1c2025; border:1px solid #3b424b; border-radius:5px; padding:12px; }
 .recall-question { font-weight:600; margin:10px 0; }
 .recall-answer { border-left:3px solid #83b49a; padding:6px 9px; margin:10px 0; color:#d2e6d9; }
+
+#study-demo { border:1px solid #46515d; padding:14px; border-radius:7px; margin:24px 0; background:#24272b; }
+#study-demo h3 { margin:0 0 10px; }
+.demo-note { font-size:.84em; color:#a9b5c0; }
+.demo-control { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; margin:12px 0; font-size:.86em; }
+.demo-control output { font-variant-numeric:tabular-nums; color:#f1d39a; }
+.demo-control input { grid-column:1/-1; width:100%; accent-color:#83c5ef; }
+.demo-result { padding:10px; border-left:3px solid #83c5ef; background:#1b2026; line-height:1.6; }
+.demo-chart svg { width:100%; height:auto; max-height:220px; margin-top:10px; }
+#study-demo > button { margin-top:10px; }

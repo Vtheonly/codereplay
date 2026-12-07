@@ -2,6 +2,7 @@
 
 import { notebookDiff } from './notebook.js';
 import { createRecall } from './recall.js';
+import { renderDemo } from './apds-demos.js';
 import { renderNotebook, revealNotebookChange } from './notebook-view.js';
 
 const state = {
@@ -199,6 +200,7 @@ $('raw-notebook').onclick=()=>{state.rawNotebook=!state.rawNotebook;renderFileDi
 function renderExplanation() {
   const ex = state.currentStep.explanation || {};
   state.recall?.setStep(state.currentStep.step_id);
+  if(state.recall)renderDemo(document.getElementById('study-demo'),state.currentStep.step_id);
 
   document.getElementById('md').innerHTML = marked.parse(ex.markdown || '');
 

@@ -93,6 +93,13 @@ jobs:
           await page.waitForFunction(()=>document.querySelector('#step-title')?.textContent.startsWith('Step 27:'));
           await page.locator('#all-cells').uncheck();
           await page.setViewportSize({width:1920,height:1080});
+          await page.locator('#study-demo').waitFor();
+          const demo=page.locator('#study-demo');
+          const age=demo.locator('input').first();
+          await age.fill('60');
+          if(!(await demo.locator('.demo-result').innerText()).includes('= 3 standard deviations'))throw new Error('Interactive scaler demonstration failed');
+          await demo.getByRole('button',{name:'Reset example'}).click();
+          if(!(await demo.locator('.demo-result').innerText()).includes('= 2 standard deviations'))throw new Error('Demo reset failed');
           await page.locator('#recall').waitFor();
           if(!(await page.locator('#md').innerText()).includes('Fit once'))throw new Error('Expanded scaler lesson missing');
           await page.locator('#recall').getByRole('button',{name:'Reveal answer',exact:true}).click();
