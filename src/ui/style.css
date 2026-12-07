@@ -184,3 +184,13 @@ button:focus-visible, select:focus-visible, .splitter:focus-visible { outline:2p
 .nb-no-changes p { color:#637082; line-height:1.6; margin:0; }
 .nb-empty-input { padding:8px; color:#687587; font-style:italic; }
 @media(max-width:850px){#notebook-view{padding:12px 8px}.nb-sheet{padding:12px 4px}.nb-cell{grid-template-columns:3.2em minmax(0,1fr);padding:5px 2px}.nb-prompt{font-size:.72em;padding-right:4px}}
+
+
+#recall { border:1px solid #444; border-radius:7px; padding:14px; margin:24px 0; background:#24272b; }
+#recall h3 { margin:0 0 10px; }
+.recall-actions { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+.recall-button { font-size:.76em; line-height:1.4; padding:5px 9px; }
+.recall-progress,.recall-step { font-size:.78em; color:#a9b5c0; }
+.recall-card { background:#1c2025; border:1px solid #3b424b; border-radius:5px; padding:12px; }
+.recall-question { font-weight:600; margin:10px 0; }
+.recall-answer { border-left:3px solid #83b49a; padding:6px 9px; margin:10px 0; color:#d2e6d9; }

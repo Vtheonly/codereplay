@@ -1,6 +1,7 @@
 /* global marked, mermaid, katex, monaco, require */
 
 import { notebookDiff } from './notebook.js';
+import { createRecall } from './recall.js';
 import { renderNotebook, revealNotebookChange } from './notebook-view.js';
 
 const state = {
@@ -12,6 +13,7 @@ const state = {
   renderVersion: 0,
   diffSubscription: null,
   request: 0,
+  recall: null,
   session: null,
   steps: [],
   currentStep: null,
@@ -41,6 +43,15 @@ async function bootstrap() {
   `;
 
   renderStepList();
+  if(session.project_name==='APDS homework 1 and 2 - from zero'){
+    try {
+      const response=await fetch('/apds-recall.json');
+      if(!response.ok)throw new Error('Recall data unavailable');
+      const cards=await response.json();
+      const root=document.getElementById('recall');root.hidden=false;
+      state.recall=createRecall(root,cards);
+    }catch(e){console.warn('Recall practice unavailable:',e);}
+  }
 
   require(['vs/editor/editor.main'], () => {
     state.diffEditor = monaco.editor.createDiffEditor(document.getElementById('diff'), {
@@ -187,6 +198,7 @@ $('raw-notebook').onclick=()=>{state.rawNotebook=!state.rawNotebook;renderFileDi
 
 function renderExplanation() {
   const ex = state.currentStep.explanation || {};
+  state.recall?.setStep(state.currentStep.step_id);
 
   document.getElementById('md').innerHTML = marked.parse(ex.markdown || '');
 

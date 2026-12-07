@@ -93,6 +93,16 @@ jobs:
           await page.waitForFunction(()=>document.querySelector('#step-title')?.textContent.startsWith('Step 27:'));
           await page.locator('#all-cells').uncheck();
           await page.setViewportSize({width:1920,height:1080});
+          await page.locator('#recall').waitFor();
+          if(!(await page.locator('#md').innerText()).includes('Fit once'))throw new Error('Expanded scaler lesson missing');
+          await page.locator('#recall').getByRole('button',{name:'Reveal answer',exact:true}).click();
+          await page.locator('#recall .recall-answer').waitFor();
+          await page.locator('#recall').getByRole('button',{name:'Known ✓',exact:true}).click();
+          if(!(await page.locator('#recall .recall-progress').innerText()).includes('1 /'))throw new Error('Recall mastery not updated');
+          await page.locator('#recall').getByRole('button',{name:'All homework',exact:true}).click();
+          if(!(await page.locator('#recall .recall-progress').innerText()).includes(' / 128 mastered'))throw new Error('All-homework recall deck incomplete');
+          await page.locator('#recall').getByRole('button',{name:'This step',exact:true}).click();
+          await page.locator('#explanation-body').evaluate(e=>{e.scrollTop=0;});
           const oldCode=await page.locator('#code-zoom').innerText();
           const oldFont=await page.locator('#notebook-view .nb-source').first().evaluate(e=>getComputedStyle(e).fontSize);
           const oldExplanationFont=await page.locator('#explanation-body').evaluate(e=>getComputedStyle(e).fontSize);
