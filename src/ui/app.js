@@ -1,13 +1,12 @@
 /* global marked, mermaid, katex, monaco, require */
 
 import { notebookDiff } from './notebook.js';
+import { renderNotebook } from './notebook-view.js';
 
 const state = {
   notebook: null,
   notebookError: null,
   rawNotebook: false,
-  cellIndex: 0,
-  cells: [],
   request: 0,
   session: null,
   steps: [],
@@ -113,81 +112,51 @@ const $ = id => document.getElementById(id);
 function prepareFile() {
   const file = state.currentStep?.files[state.currentFileIndex];
   state.notebook = null; state.notebookError = null; state.rawNotebook = false;
-  state.cellIndex = 0;
   $('all-cells').checked = false;
   if (file && /\.ipynb$/i.test(file.path)) {
     try { state.notebook = notebookDiff(file.old_content, file.new_content); }
     catch (e) { state.notebookError = e.message; state.rawNotebook = true; }
   }
   $('notebook-toolbar').hidden = !state.notebook && !state.notebookError;
-  populateCells(true);
-}
-
-function populateCells(preferCode = false) {
-  const all = state.notebook?.cells || [];
-  const changed = all.filter(c => c.status !== 'unchanged');
-  const previous = state.cells[state.cellIndex];
-  state.cells = $('all-cells').checked ? all : changed;
-  const select = $('cell-select');
-  select.replaceChildren();
-  for (const [i,c] of state.cells.entries()) {
-    const opt = document.createElement('option');
-    const cell = c.next || c.old;
-    opt.value = String(i);
-    opt.textContent = 'Cell ' + (cell.index+1) + ' · ' + cell.type + ' · ' + c.status;
-    select.append(opt);
-  }
-  const retained = state.cells.indexOf(previous);
-  const firstCode = state.cells.findIndex(c => (c.next||c.old).type === 'code');
-  state.cellIndex = preferCode ? Math.max(0,firstCode) : Math.max(0,retained);
-  select.value = String(state.cellIndex);
   renderFileDiff();
 }
-
+function clearModels(editor){
+  const previous=editor.getModel();
+  editor.setModel(null);
+  previous?.original.dispose();previous?.modified.dispose();
+}
 function renderFileDiff() {
   if (!state.diffEditor) return;
-  const file = state.currentStep?.files[state.currentFileIndex];
-  const editor = state.diffEditor;
-  let before = file?.old_content ?? '', after = file?.new_content ?? '', language = file?.language || 'plaintext';
+  const file = state.currentStep?.files[state.currentFileIndex],editor=state.diffEditor;
+  const notebookMode=!!state.notebook&&!state.rawNotebook;
+  $('notebook-view').hidden=!notebookMode;
+  $('diff').hidden=notebookMode;
+  $('diff-layout').hidden=notebookMode;
+  $('center').classList.toggle('notebook-mode',notebookMode);
+  clearModels(editor);
   if (state.notebook || state.notebookError) {
-    const raw = state.rawNotebook;
-    $('raw-notebook').setAttribute('aria-pressed', String(raw));
-    $('raw-notebook').textContent = raw ? 'Cell view' : 'Raw JSON';
-    $('raw-notebook').disabled = !!state.notebookError;
-    $('all-cells').disabled = raw;
-    $('cell-select').disabled = raw || !state.cells.length;
-    $('cell-prev').disabled = raw || state.cellIndex <= 0;
-    $('cell-next').disabled = raw || state.cellIndex >= state.cells.length-1;
-    $('cell-select').value = String(state.cellIndex);
-    const changed = state.notebook?.cells.filter(c=>c.status!=='unchanged').length || 0;
-    const cell = state.cells[state.cellIndex];
-    if (raw) {
-      language = 'json';
-      $('cell-summary').textContent = state.notebookError ? 'Unable to parse notebook: '+state.notebookError : 'Raw JSON view (includes outputs and metadata).';
-    } else {
-      before = cell?.old?.source ?? ''; after = cell?.next?.source ?? '';
-      const kind = (cell?.next || cell?.old)?.type;
-      language = kind === 'code' ? state.notebook.language : kind === 'markdown' ? 'markdown' : 'plaintext';
-      $('cell-summary').textContent = changed + ' changed / ' + state.notebook.cells.length + ' cells · ' +
-        (cell ? 'Before: ' + (cell.old ? 'cell '+(cell.old.index+1) : 'new') + ' → After: ' + (cell.next ? 'cell '+(cell.next.index+1) : 'removed') :
-        'No source changes. Enable All cells to inspect the notebook.') + ' · Outputs and metadata hidden';
-    }
+    const raw=state.rawNotebook;
+    $('raw-notebook').setAttribute('aria-pressed',String(raw));
+    $('raw-notebook').textContent=raw?'Notebook view':'Raw JSON';
+    $('raw-notebook').disabled=!!state.notebookError;
+    $('all-cells').disabled=raw;
+    const count=state.notebook?.cells.filter(c=>c.status!=='unchanged').length??0;
+    $('cell-summary').textContent=state.notebookError?'Cannot parse notebook: '+state.notebookError:
+      raw?'Raw notebook file':count+' changed '+(count===1?'cell':'cells')+' · '+(state.notebook?.cells.length??0)+' total';
   }
-  const previous = editor.getModel();
-  editor.setModel(null);
-  previous?.original.dispose(); previous?.modified.dispose();
-  editor.setModel({
-    original: monaco.editor.createModel(before, language),
-    modified: monaco.editor.createModel(after, language),
-  });
-  editor.getOriginalEditor().setScrollTop(0);
-  editor.getModifiedEditor().setScrollTop(0);
+  if(notebookMode){
+    renderNotebook($('notebook-view'),state.notebook,$('all-cells').checked);
+    $('notebook-view').scrollTop=0;
+    return;
+  }
+  $('notebook-view').replaceChildren();
+  const language=state.rawNotebook?'json':file?.language||'plaintext';
+  editor.setModel({original:monaco.editor.createModel(file?.old_content??'',language),
+    modified:monaco.editor.createModel(file?.new_content??'',language)});
+  requestAnimationFrame(()=>editor.layout());
+  editor.getOriginalEditor().setScrollTop(0);editor.getModifiedEditor().setScrollTop(0);
 }
-
-$('cell-select').addEventListener('change',e=>{state.cellIndex=Number(e.target.value);renderFileDiff();});
-$('cell-prev').onclick=()=>{if(state.cellIndex>0){state.cellIndex--;renderFileDiff();}};
-$('cell-next').onclick=()=>{if(state.cellIndex<state.cells.length-1){state.cellIndex++;renderFileDiff();}};
-$('all-cells').onchange=()=>populateCells();
+$('all-cells').onchange=()=>renderFileDiff();
 $('raw-notebook').onclick=()=>{state.rawNotebook=!state.rawNotebook;renderFileDiff();};
 
 function renderExplanation() {
@@ -266,6 +235,7 @@ function applyLayout() {
   $('resize-steps').hidden=!(p.steps&&(p.center||p.explanation));
   $('resize-explanation').hidden=!(p.center&&p.explanation);
   $('explanation-body').style.fontSize=layout.explanation+'px';
+  $('notebook-view').style.fontSize=layout.code+'px';
   $('explanation-zoom').textContent=layout.explanation+'px';
   $('code-zoom').textContent=layout.code+'px';
   $('diff-layout').setAttribute('aria-pressed',String(layout.sideBySide));
@@ -274,7 +244,7 @@ function applyLayout() {
     state.diffEditor.updateOptions({fontSize:layout.code,renderSideBySide:layout.sideBySide});
     state.diffEditor.getOriginalEditor().updateOptions({fontSize:layout.code});
     state.diffEditor.getModifiedEditor().updateOptions({fontSize:layout.code});
-    requestAnimationFrame(()=>{if(p.center)state.diffEditor.layout();});
+    requestAnimationFrame(()=>{if(p.center&&!$('diff').hidden)state.diffEditor.layout();});
   }
 }
 function togglePanel(key){

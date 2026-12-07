@@ -41,16 +41,13 @@
       </div>
       <div id="file-tabs"></div>
       <div id="notebook-toolbar" hidden>
+        <div id="cell-summary" aria-live="polite"></div>
         <div class="notebook-controls">
-          <strong>Notebook cells</strong>
-          <button id="cell-prev" aria-label="Previous cell">‹</button>
-          <select id="cell-select" aria-label="Notebook cell"></select>
-          <button id="cell-next" aria-label="Next cell">›</button>
-          <label><input type="checkbox" id="all-cells"> All cells</label>
+          <label><input type="checkbox" id="all-cells"> Full notebook</label>
           <button id="raw-notebook" aria-pressed="false">Raw JSON</button>
         </div>
-        <div id="cell-summary" aria-live="polite"></div>
       </div>
+      <div id="notebook-view" hidden aria-label="Notebook cell changes"></div>
       <div id="diff"></div>
     </main>
     <div id="resize-explanation" class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize explanation" tabindex="0"></div>

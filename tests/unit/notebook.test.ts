@@ -32,3 +32,24 @@ describe('notebook cell source diffs',()=>{
     expect(()=>notebookDiff('{"foo":1}',null)).toThrow();
   });
 });
+
+
+import { sourceDiff, contextualLines } from '../../src/ui/notebook-lines.js';
+describe('notebook inline line diff',()=>{
+  it('shows only changed lines and short context by default',()=>{
+    const before=Array.from({length:30},(_,i)=>'line '+i).join('\n');
+    const after=before.replace('line 15\n','changed\n');
+    const result=sourceDiff(before,after);
+    expect(result.filter(r=>r.kind==='added').map(r=>r.text)).toEqual(['changed']);
+    expect(result.filter(r=>r.kind==='removed').map(r=>r.text)).toEqual(['line 15']);
+    const visible=contextualLines(result);
+    expect(visible.filter(r=>r.kind==='gap')).toHaveLength(2);
+    expect(visible.filter(r=>r.kind==='same')).toHaveLength(4);
+  });
+  it('keeps every line in a new cell',()=>{
+    expect(contextualLines(sourceDiff('','a\nb\n')).map(r=>r.kind)).toEqual(['added','added']);
+  });
+  it('preserves indentation and internal blank lines',()=>{
+    expect(sourceDiff('','def f():\n\n    return 1\n').map(r=>r.text)).toEqual(['def f():','','    return 1']);
+  });
+});
