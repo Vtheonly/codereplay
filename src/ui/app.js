@@ -44,7 +44,7 @@ async function bootstrap() {
   `;
 
   renderStepList();
-  if(session.project_name==='APDS homework 1 and 2 - from zero'){
+  if(session.project_name==='APDS confirmed homework — Student cohort and Titanic'){
     try {
       const response=await fetch('/apds-recall.json');
       if(!response.ok)throw new Error('Recall data unavailable');
