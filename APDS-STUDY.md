@@ -1,17 +1,12 @@
-# APDS study mode
+# APDS confirmed homework study mode
 
-The existing replay contains **35 teaching steps**: Monthly Sales (1–18) and Titanic (19–35). Each explanation includes the original operation, rationale, parameter meanings, examples and caveats. The revision examples are not silently added to the original notebooks.
-
-Use the Recall panel below each explanation. Choose This step or All homework, answer aloud, reveal the answer, then mark it Known or Review again. Missed/unseen cards come first; mastery is stored in this browser. Use the review filter to practice weak parameters. For independent recall, hide the code panel and reconstruct a code snippet before revealing it.
-
-The original target and code_changes are unchanged. Saved Titanic metrics are not a newly trained run. The source's pre-split imputation, duplicated flags, missing Name, outlier treatment omissions, and contradictory evaluation prose are explicitly noted.
+This branch replays the two PDF-confirmed assignments, Student Cohort Simulation and Titanic preprocessing/modeling, in 22 teaching steps. There are 51 recall cards. The replay targets commit bedae7b1fa56fcd12be56d571e04626f71caae36 of APSD_TAI_LAB on apds-confirmed-homeworks. Local CSV inputs stay available in the baseline. The code snapshots are instructional, not a claim of original development history.
 
 Run:
-
-```sh
+```bash
 npm ci
 npm run build
-node dist/cli.js init --manifest apds-homeworks.json --repo ../APSD_TAI_LAB
+node dist/cli.js init --manifest apds-homeworks.json --repo ../APDS_Homeworks
 ```
 
-Interactive examples appear at steps 7, 8, 15, 23–30 and 33: axes, growth, IQR, imputation, family features, encoding, split, scaling, sigmoid, KNN voting, evaluation and log compression. These use illustrative inputs unless explicitly labeled with the notebook's saved results.
+Optional verification: `node dist/cli.js verify --manifest apds-homeworks.json --repo ../APDS_Homeworks`.
